@@ -3,26 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Morti e dispersi per rotta – Radar QN</title>
+<title>Morti e dispersi sulle rotte verso l'Europa – Radar QN</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
 <link rel="stylesheet" href="../assets/radar.css">
+<style>
+.r-toggle { display: inline-flex; border: 1px solid var(--rule); border-radius: 2px; margin: 4px 0 14px; overflow: hidden; }
+.r-toggle button { font: 600 13px/1 var(--sans); padding: 8px 14px; background: transparent; color: var(--ink-2); border: 0; cursor: pointer; }
+.r-toggle button + button { border-left: 1px solid var(--rule); }
+.r-toggle button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.r-toggle button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+</style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
 </head>
 <body>
 <main class="radar">
   <header>
-    <h1 class="r-title">Mediterraneo centrale, la rotta con più morti e dispersi dal 2014</h1>
-    <p class="r-sub">Migranti morti o dispersi lungo le rotte verso l'Europa, per anno e rotta secondo la classificazione IOM. Il 2026 arriva al 15 dicembre</p>
+    <h1 class="r-title">Morti e dispersi sulle rotte verso l'Europa</h1>
+    <p class="r-sub" id="sub"></p>
   </header>
+  <div class="r-toggle" role="tablist" aria-label="Vista del grafico">
+    <button type="button" role="tab" id="t-all" aria-selected="true">Generale</button>
+    <button type="button" role="tab" id="t-kids" aria-selected="false">Bambini</button>
+  </div>
   <div class="r-big" id="big" aria-hidden="true">
     <span class="r-big__num" id="big-num">&nbsp;</span>
     <span class="r-big__label" id="big-label"></span>
   </div>
   <figure class="r-chart" id="c">
-    <p class="r-chart__head">Morti e dispersi per anno</p>
+    <p class="r-chart__head" id="head"></p>
     <div class="r-key" id="key" style="margin:0 0 6px"></div>
   </figure>
   <p class="r-note" id="note"></p>
@@ -41,31 +52,50 @@
     { id: "em", name: "Mediterraneo orientale", color: "var(--blue-4)", routes: ["Eastern Mediterranean"] },
     { id: "ot", name: "Altre rotte europee", color: "var(--grey-4)", routes: ["Western Balkans", "Turkiye-Europe land route", "Belarus-EU border", "Mainland Europe to the UK", "Italy to France", "Ukraine to Europe"] }
   ];
+  var view = "all", curW = 0, drawFn = null, tipRef = null;
+  var T = {
+    all: { sub: "Migranti morti o dispersi lungo le rotte verso l'Europa, per anno e rotta secondo la classificazione IOM. Il 2026 arriva al 15 dicembre", head: "Morti e dispersi per anno", unit: "morti e dispersi", noun: "morti e dispersi",
+      note: "Cosa si conta: migranti morti o dispersi durante il viaggio verso un paese diverso da quello di residenza, a prescindere dallo status legale. I morti sono i corpi recuperati; i dispersi sono persone presunte morte, per esempio in un naufragio, mai ritrovate. Sono esclusi i morti nei centri di detenzione, dopo un rimpatrio o dopo essersi stabiliti in un nuovo paese. È una stima per difetto. Le rotte sono quelle assegnate da IOM a ogni incidente e non coincidono con quelle di Frontex (vedi confronto)." },
+    kids: { sub: "Bambini, cioè minori di 18 anni, morti o dispersi lungo le rotte verso l'Europa, per anno e rotta. È un minimo: il 2026 arriva al 15 dicembre", head: "Bambini morti o dispersi per anno", unit: "bambini morti o dispersi", noun: "bambini morti o dispersi",
+      note: "I bambini sono i minori di 18 anni registrati tra morti e dispersi. IOM li conta solo quando le fonti lo indicano, e l'informazione manca in molti incidenti: il numero è un minimo e la quota sul totale non è la quota reale di bambini tra le vittime. In tre incidenti i bambini superano il totale delle vittime: l'ho limitato al totale." }
+  };
   R.loadCSV("../data/iom-rotte-annuali.csv").then(function (rows) {
     var years = d3.range(2014, 2027);
-    var D = years.map(function (y) {
-      var o = { y: y, g: {} , tot: 0 };
-      G.forEach(function (g) { o.g[g.id] = d3.sum(rows, function (r) { return (+r["Anno"] === y && g.routes.indexOf(r["Rotta IOM"]) >= 0) ? R.num(r["Totale"]) : 0; }); o.tot += o.g[g.id]; });
-      return o;
-    });
-    var cmTot = d3.sum(D, function (d) { return d.g.cm; }), allTot = d3.sum(D, function (d) { return d.tot; });
-    var bigNum = d3.select("#big-num");
-    d3.select("#big-label").text("morti e dispersi nel Mediterraneo centrale dal 2014 al 15 dicembre 2026, il " + fmt(cmTot / allTot * 100, 0) + "% del totale delle rotte europee (" + f0(allTot) + ")");
-    if (R.reduced) bigNum.text(f0(cmTot)); else { bigNum.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, cmTot, f0, "play"); }); }
-    var peak = D.reduce(function (a, b) { return b.g.cm > a.g.cm ? b : a; });
-    d3.select("#note").text("Il Missing Migrants Project conta i morti accertati e i dispersi presunti, senza distinguere se sia arrivato o no. Le rotte sono quelle assegnate da IOM a ogni incidente e non coincidono con quelle di Frontex (vedi confronto).");
+    function build(col) {
+      return years.map(function (y) {
+        var o = { y: y, g: {}, tot: 0 };
+        G.forEach(function (g) { o.g[g.id] = d3.sum(rows, function (r) { return (+r["Anno"] === y && g.routes.indexOf(r["Rotta IOM"]) >= 0) ? R.num(r[col]) : 0; }); o.tot += o.g[g.id]; });
+        return o;
+      });
+    }
+    var DATA = { all: build("Totale"), kids: build("Bambini") };
+    var bigNum = d3.select("#big-num"), bigVal = 0;
+    function setBig(animate) {
+      var D = DATA[view], cm = d3.sum(D, function (d) { return d.g.cm; }), all = d3.sum(D, function (d) { return d.tot; });
+      var val = view === "all" ? cm : all; bigVal = val; bigNum.interrupt();
+      d3.select("#big-label").text(view === "all"
+        ? "morti e dispersi nel Mediterraneo centrale dal 2014 al 15 dicembre 2026, il " + fmt(cm / all * 100, 0) + "% del totale delle rotte europee (" + f0(all) + ")"
+        : "bambini morti o dispersi sulle rotte europee dal 2014 al 15 dicembre 2026, il " + fmt(all / d3.sum(DATA.all, function (d) { return d.tot; }) * 100, 1) + "% di tutte le vittime. Nel Mediterraneo centrale sono " + f0(cm));
+      if (R.reduced || !animate) bigNum.text(f0(val)); else { bigNum.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, bigVal, f0, "play"); }); }
+    }
+    function setText() { d3.select("#sub").text(T[view].sub); d3.select("#head").text(T[view].head); d3.select("#note").text(T[view].note); }
+    setText(); setBig(true);
     var host = document.getElementById("c"), tip = R.tooltip(host), clear = function () {};
     R.dismissOutside(host, function () { tip.hide(); clear(); });
-    R.responsive(host, function (W, phase) {
-      var narrow = R.isNarrow(W);
+    drawFn = function (W, phase) {
+      var D = DATA[view], narrow = R.isNarrow(W);
+      var tot = d3.sum(D, function (d) { return d.tot; });
+      var peak = D.reduce(function (a, b) { return b.tot > a.tot ? b : a; });
+      var maxv = d3.max(D, function (d) { return d.tot; });
+      var top = view === "all" ? 6000 : 300, ticks = view === "all" ? [0, 2000, 4000, 6000] : [0, 100, 200, 300];
       d3.select("#key").html(G.map(function (g) { return '<span><i class="sw" style="background:' + g.color + '"></i>' + g.name + "</span>"; }).join(""));
       var m = { top: 14, right: 0, bottom: 28, left: narrow ? 40 : 46 }, H = narrow ? 320 : 380, w = W - m.left - m.right, h = H - m.top - m.bottom;
       var x = d3.scaleBand().domain(years).range([0, w]).paddingInner(narrow ? .2 : .26).paddingOuter(.04);
-      var y = d3.scaleLinear().domain([0, 6000]).range([h, 0]), ticks = [0, 2000, 4000, 6000];
+      var y = d3.scaleLinear().domain([0, Math.max(top, maxv)]).range([h, 0]);
       d3.select(host).select("svg").remove();
       var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
-        .attr("aria-label", "Grafico a barre impilate: morti e dispersi per anno e rotta. Il Mediterraneo centrale ha il massimo nel " + peak.y + " con " + f0(peak.g.cm) + ". Dal 2014 sono " + f0(cmTot) + " su " + f0(allTot) + ".");
-      svg.append("title").text("Morti e dispersi per rotta, 2014-2026");
+        .attr("aria-label", "Grafico a barre impilate: " + T[view].noun + " per anno e rotta. Il massimo è nel " + peak.y + " con " + f0(peak.tot) + ". In totale dal 2014 sono " + f0(tot) + ".");
+      svg.append("title").text(T[view].head + ", 2014-2026");
       var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
       g.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line").attr("x1", -m.left).attr("x2", w).attr("y1", function (d) { return Math.round(y(d)) + .5; }).attr("y2", function (d) { return Math.round(y(d)) + .5; }).attr("class", function (d) { return d === 0 ? "baseline" : null; });
       g.append("g").selectAll("text").data(ticks.slice(1)).join("text").attr("class", "tick-label").attr("x", -m.left).attr("y", function (d) { return y(d) - 5; }).text(f0);
@@ -75,15 +105,26 @@
       R.enter(bars, phase, function (s) { s.attr("y", h).attr("height", 0); }, function (s) { s.attr("y", function (q) { return y(q.y1); }).attr("height", function (q) { return Math.max(0, y(q.y0) - y(q.y1) - 1.5); }); });
       g.append("g").selectAll("text").data(years).join("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("x", function (yy) { return x(yy) + x.bandwidth() / 2; }).attr("y", h + 18).text(function (yy) { return narrow ? "’" + String(yy).slice(2) : yy; });
       var an = g.append("g").attr("class", "anno"), px = x(peak.y) + x.bandwidth() / 2;
-      var t = an.append("text").attr("x", px + (narrow ? 20 : 8)).attr("y", y(peak.tot) - 6).attr("text-anchor", "start").attr("font-weight", 600).text(f0(peak.tot) + " nel " + peak.y);
+      var late = peak.y > 2020;
+      an.append("text").attr("x", px + (late ? -8 : (narrow ? 20 : 8))).attr("y", y(peak.tot) - 6).attr("text-anchor", late ? "end" : "start").attr("font-weight", 600).text(f0(peak.tot) + " nel " + peak.y);
       R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR);
       clear = function () { bars.classed("is-dimmed", false); };
       g.append("g").selectAll("rect").data(D).join("rect").attr("class", "hit").attr("x", function (d) { return x(d.y) - x.step() * x.paddingInner() / 2; }).attr("width", x.step()).attr("y", -10).attr("height", h + 20)
         .on("pointerenter pointerdown", function (ev, d) {
           bars.classed("is-dimmed", function (s) { return s.d !== d; });
-          tip.show(R.tipHTML({ title: d.y + (d.y === 2026 ? " (al 15 dicembre)" : ""), value: f0(d.tot), unit: "morti e dispersi", rows: G.filter(function (gr) { return d.g[gr.id] > 0; }).map(function (gr) { return [gr.name, f0(d.g[gr.id])]; }) }), x(d.y) + x.bandwidth() / 2 + m.left, y(d.tot) + m.top);
+          tip.show(R.tipHTML({ title: d.y + (d.y === 2026 ? " (al 15 dicembre)" : ""), value: f0(d.tot), unit: T[view].unit, rows: G.filter(function (gr) { return d.g[gr.id] > 0; }).map(function (gr) { return [gr.name, f0(d.g[gr.id])]; }), note: view === "kids" ? "Il dato sui bambini è un minimo" : "" }), x(d.y) + x.bandwidth() / 2 + m.left, y(d.tot) + m.top);
         }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
-    });
+    };
+    R.responsive(host, function (W, phase) { curW = W; drawFn(W, phase); });
+    function pick(v) {
+      if (v === view) return;
+      view = v; tip.hide();
+      document.getElementById("t-all").setAttribute("aria-selected", v === "all");
+      document.getElementById("t-kids").setAttribute("aria-selected", v === "kids");
+      setText(); setBig(false); drawFn(curW, "static");
+    }
+    document.getElementById("t-all").addEventListener("click", function () { pick("all"); });
+    document.getElementById("t-kids").addEventListener("click", function () { pick("kids"); });
   }).catch(function (e) { R.fail("#c", e); });
 })();
 </script>

@@ -39,7 +39,7 @@
 <body>
 <main class="radar">
   <header>
-    <h1 class="r-title">Le sei rotte di Frontex: dove partono, dove arrivano</h1>
+    <h1 class="r-title">Le rotte migratorie verso l'Europa secondo Frontex</h1>
     <p class="r-sub">Attraversamenti irregolari rilevati alle frontiere esterne Ue nel 2025, per rotta. Mappa schematica: le frecce mostrano direzione e dimensione, non il percorso reale</p>
   </header>
   <div class="r-big" id="big" aria-hidden="true">
@@ -50,7 +50,6 @@
     <p class="r-chart__head">Rotte migratorie verso l'Unione europea</p>
     <div class="r-key" id="key" style="margin:0 0 6px"><span>Spessore della freccia = rilevazioni 2025</span><span>Passa sopra una freccia, o toccala, per vedere l'andamento dal 2014</span></div>
   </figure>
-  <div class="rt" id="table"></div>
   <p class="r-note" style="margin-top:12px">Frontex conta gli attraversamenti irregolari rilevati alla frontiera esterna, non le persone: chi attraversa più confini (come sulla rotta balcanica) può essere contato più volte. Dati EUROSUR al 2 dicembre 2026. I dati 2026 arrivano a ottobre.</p>
   <footer class="r-foot">
     <span>Fonte: Frontex, Detections of illegal border-crossings (EUROSUR), definizione delle rotte</span>
@@ -112,19 +111,6 @@
     var maxV = d3.max(ROUTES, function (r) { return r.v25; });
     var wScale = d3.scaleLinear().domain([0, maxV]).range([0, 16]);
     var hl = function () {};
-    // tabella
-    var tb = d3.select("#table");
-    tb.append("div").attr("class", "rt__row rt__h").style("cursor", "default").html("<span></span><span>Rotta</span><span>Da dove parte</span><span>Dove arriva</span><span style='text-align:right'>2025</span>");
-    var trs = tb.selectAll(".rt__r").data(ROUTES).join("div").attr("class", "rt__row rt__r");
-    trs.html(function (r) {
-      return '<span><span class="rt__b" style="background:' + r.color + '">' + r.id + '</span></span>' +
-        '<span><b class="name">' + r.name + '</b><small>' + r.zone + '</small></span>' +
-        '<span class="c-from"><span class="rt__lab">Parte da</span>' + r.from + '</span>' +
-        '<span class="c-to"><span class="rt__lab">Arriva a</span>' + r.to + '</span>' +
-        '<span class="rt__n">' + f0(r.v25) + '<small>picco ' + r.peakY + ': ' + f0(r.peak) + '</small></span>';
-    });
-    trs.on("pointerenter", function (ev, r) { hl(r); }).on("pointerleave", function () { hl(null); });
-
     function spark(r) {
       var Wd = 224, Hd = 86, mm = { l: 4, r: 6, t: 14, b: 16 };
       var xs = d3.scaleLinear().domain([2014, 2026]).range([mm.l, Wd - mm.r]), ys = d3.scaleLinear().domain([0, d3.max(r.series, function (d) { return d.v; })]).range([Hd - mm.b, mm.t]);
@@ -141,7 +127,7 @@
         '<text x="' + mm.l + '" y="' + (Hd - 3) + '" font-size="10" fill="#777">2014</text><text x="' + (Wd - mm.r) + '" y="' + (Hd - 3) + '" font-size="10" fill="#777" text-anchor="end">2026*</text></svg>' +
         '<div style="font-size:11px;opacity:.7;margin-top:2px">* 2026 fino a ottobre</div>';
     }
-    function tipFor(r) { return R.tipHTML({ title: r.name, value: f0(r.v25), unit: "rilevazioni nel 2025", rows: [["Picco (" + r.peakY + ")", f0(r.peak)]] }) + spark(r); }
+    function tipFor(r) { return R.tipHTML({ title: r.name, value: f0(r.v25), unit: "rilevazioni nel 2025", rows: [["Picco (" + r.peakY + ")", f0(r.peak)]], note: "Parte da: " + r.from + ". Arriva a: " + r.to + "." }) + spark(r); }
     R.responsive(host, function (W, phase) {
       var narrow = R.isNarrow(W);
       var proj = d3.geoMercator().fitWidth(W, EXT), path = d3.geoPath(proj);
@@ -191,7 +177,6 @@
       hl = function (r) {
         groups.classed("is-dimmed", function (q) { return r && q !== r; });
         labs.classed("is-dimmed", function (q) { return r && q !== r; });
-        trs.classed("is-dimmed", function (q) { return r && q !== r; });
       };
       labs.on("pointerenter pointerdown", function (ev, r) {
         hl(r); var p = P([r.lab[0], r.lab[1]]);
