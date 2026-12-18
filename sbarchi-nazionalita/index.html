@@ -47,7 +47,7 @@
         .style("fill", function (d, i) { return i === 0 ? "var(--ink)" : null; }).style("font-weight", function (d, i) { return i === 0 ? 600 : null; }).text(function (d) { return d.k; });
       g.append("line").attr("class", "baseline").attr("x1", .5).attr("x2", .5).attr("y1", 0).attr("y2", row * D.length);
       var bars = g.append("g").selectAll("path").data(D).join("path").attr("class", "mark")
-        .style("fill", function (d, i) { return i === 0 ? "var(--red)" : d.k === "Altre" ? "var(--grey-4)" : "var(--blue)"; });
+        .style("fill", function (d, i) { return d.k === "Altre" ? "var(--grey-4)" : "var(--blue)"; });
       R.enter(bars, phase, function (s) { s.attr("d", function (d, i) { return R.barPathH(1, yy(i), 0, bh, 2); }); },
         function (s) { s.attrTween("d", function (d) { var i = D.indexOf(d); return function (t) { return R.barPathH(1, yy(i), x(d.v) * t, bh, 2); }; }); });
       var vals = g.append("g").selectAll("text").data(D).join("text").attr("class", "val-label mark").attr("x", function (d) { return x(d.v) + 7; }).attr("y", function (d, i) { return yy(i) + bh / 2; }).attr("dy", "0.35em");

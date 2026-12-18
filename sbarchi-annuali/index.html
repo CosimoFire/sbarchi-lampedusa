@@ -23,7 +23,6 @@
   </div>
   <figure class="r-chart" id="anni">
     <p class="r-chart__head">Migranti sbarcati per anno</p>
-    <div class="r-key" id="key" style="margin:0 0 6px"></div>
   </figure>
   <footer class="r-foot">
     <span>Fonte: Viminale, Dipartimento della Pubblica Sicurezza, cruscotto statistico del 18 dicembre 2026. Dati suscettibili di consolidamento</span>
@@ -34,7 +33,7 @@
 (function () {
   var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
   Promise.all([R.loadCSV("../data/viminale-annuali.csv"), R.loadCSV("../data/viminale-stesso-periodo.csv")]).then(function (res) {
-    var D = res[0].map(function (r) { return { k: r["Anno"], v: R.num(r["Sbarcati"]), partial: !!r["Nota"] }; });
+    var D = res[0].map(function (r) { return { k: r["Anno"], v: R.num(r["Sbarcati"]), partial: false }; });
     var sp = {}; res[1].forEach(function (r) { sp[r["Anno"]] = R.num(r["Sbarcati"]); });
     var full = D.filter(function (d) { return !d.partial; });
     var peak = full.reduce(function (a, b) { return b.v > a.v ? b : a; });
@@ -49,7 +48,7 @@
     R.dismissOutside(host, function () { tip.hide(); clear(); });
     R.responsive(host, function (W, phase) {
       var narrow = R.isNarrow(W);
-      d3.select("#key").html('<span><i class="sw sw--hatch"></i>2026: dato parziale, al 18 dicembre</span>');
+      
       var m = { top: 44, right: 0, bottom: 28, left: narrow ? 44 : 52 }, H = narrow ? 320 : 380;
       var w = W - m.left - m.right, h = H - m.top - m.bottom;
       var x = d3.scaleBand().domain(D.map(function (d) { return d.k; })).range([0, w]).paddingInner(narrow ? 0.2 : 0.28).paddingOuter(0.04);
@@ -76,7 +75,7 @@
       var vals = g.append("g").selectAll("text").data(narrow ? [peak, low, cur] : D).join("text").attr("class", "val-label mark").attr("text-anchor", "middle")
         .attr("x", function (d) { return x(d.k) + x.bandwidth() / 2; }).attr("y", function (d) { return y(d.v) - 6; })
         .style("font-size", narrow ? "11px" : null);
-      vals.each(function (d) { R.countUp(d3.select(this), d.v, narrow ? function (v) { return fmt(v / 1000, 0) + "k"; } : f0, phase); });
+      vals.each(function (d) { R.countUp(d3.select(this), d.v, narrow ? function (v) { return fmt(v / 1000, 0) + " mila"; } : f0, phase); });
       g.append("g").selectAll("text").data(D).join("text").attr("class", "tick-label").attr("text-anchor", "middle")
         .attr("x", function (d) { return x(d.k) + x.bandwidth() / 2; }).attr("y", h + 18).text(function (d) { return narrow ? "’" + d.k.slice(2) : d.k; });
       // annotazione: minimo
@@ -92,8 +91,8 @@
         .on("pointerenter pointerdown", function (ev, d) {
           bars.classed("is-dimmed", function (s) { return s !== d; });
           var prev = D.find(function (q) { return +q.k === +d.k - 1; });
-          var rows = (prev && !d.partial) ? [["Sull'anno prima", (d.v >= prev.v ? "+" : "−") + fmt(Math.abs(d.v / prev.v - 1) * 100, 1) + "%"]] : [];
-          tip.show(R.tipHTML({ title: d.k, value: f0(d.v), unit: "sbarcati", rows: rows, note: d.partial ? "Dato parziale, al 18 dicembre" : null }), x(d.k) + x.bandwidth() / 2 + m.left, y(d.v) + m.top);
+          var rows = prev ? [["Sull'anno prima", (d.v >= prev.v ? "+" : "−") + fmt(Math.abs(d.v / prev.v - 1) * 100, 1) + "%"]] : [];
+          tip.show(R.tipHTML({ title: d.k, value: f0(d.v), unit: "sbarcati", rows: rows, note: d.k === "2026" ? "Al 18 dicembre" : null }), x(d.k) + x.bandwidth() / 2 + m.left, y(d.v) + m.top);
         }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
     });
   }).catch(function (e) { R.fail("#anni", e); });

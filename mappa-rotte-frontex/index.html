@@ -48,7 +48,7 @@
   </div>
   <figure class="r-chart" id="map">
     <p class="r-chart__head">Rotte migratorie verso l'Unione europea</p>
-    <div class="r-key" id="key" style="margin:0 0 6px"><span><i class="sw sw--ring"></i>zone di partenza tipiche</span><span><i class="sw" style="background:var(--ink)"></i>dove Frontex conta l'ingresso</span><span>spessore = rilevazioni 2025</span></div>
+    <div class="r-key" id="key" style="margin:0 0 6px"><span>Spessore della freccia = rilevazioni 2025</span><span>Passa sopra una freccia, o toccala, per vedere l'andamento dal 2014</span></div>
   </figure>
   <div class="rt" id="table"></div>
   <p class="r-note" style="margin-top:12px">Frontex conta gli attraversamenti irregolari rilevati alla frontiera esterna, non le persone: chi attraversa più confini (come sulla rotta balcanica) può essere contato più volte. Dati EUROSUR al 2 dicembre 2026. I dati 2026 arrivano a ottobre.</p>
@@ -64,32 +64,32 @@
     { id: 1, key: "Central Mediterranean Route", name: "Mediterraneo centrale", color: "var(--red)",
       from: "Libia (soprattutto ovest e Tripolitania), Tunisia (Sfax), Libia orientale; anche Algeria verso la Sardegna",
       to: "Lampedusa, Sicilia, Calabria, Puglia, Sardegna, Malta", zone: "Confini marittimi di Italia e Malta",
-      legs: [[[12.0, 32.8], [12.6, 35.5], .12], [[13.2, 32.9], [14.0, 36.9], .1], [[10.8, 34.7], [12.4, 35.5], -.1], [[24.0, 32.0], [16.6, 38.2], .12], [[7.8, 36.9], [8.8, 39.0], -.1]],
-      lab: [13.0, 31.0, "start"] },
+      legs: [[[12.6, 32.8], [13.6, 36.6], .12]],
+      lab: [10.5, 31.0, "start"] },
     { id: 2, key: "Western Mediterranean Route", name: "Mediterraneo occidentale", color: "var(--blue)",
       from: "Marocco (Nador, Tangeri) e Algeria (Oran, Orano)", to: "Costa spagnola (Andalusia, Murcia, Valencia), Baleari, Ceuta e Melilla", zone: "Frontiere terrestri e marittime della Spagna, Canarie escluse",
-      legs: [[[-3.0, 35.4], [-2.2, 36.8], .1], [[-5.6, 35.8], [-5.3, 36.1], 0], [[0.6, 35.8], [-0.5, 38.0], .1], [[1.5, 36.6], [3.0, 39.2], .1]],
+      legs: [[[-0.6, 35.4], [-1.6, 37.6], .1]],
       lab: [3.5, 37.4, "start"] },
     { id: 3, key: "Western African Route", name: "Africa occidentale (Atlantico)", color: "var(--blue)",
       from: "Marocco meridionale e Sahara Occidentale, Mauritania, Senegal, Gambia, Guinea", to: "Isole Canarie (Spagna)", zone: "Confini marittimi delle Canarie",
-      legs: [[[-12.9, 27.9], [-14.0, 28.4], .1], [[-17.0, 20.9], [-15.9, 27.9], -.15], [[-17.4, 14.7], [-16.0, 27.8], -.12]],
+      legs: [[[-16.9, 20.8], [-15.7, 27.9], -.15]],
       lab: [-21.5, 22.0, "start"] },
     { id: 4, key: "Eastern Mediterranean Route", name: "Mediterraneo orientale", color: "var(--blue)",
       from: "Turchia, Libia orientale, Libano e Siria", to: "Isole dell'Egeo (Lesbo, Chio, Samo, Coo), Creta, Cipro e frontiera terrestre di Grecia e Bulgaria con la Turchia", zone: "Cipro, mare della Grecia, confini terrestri di Grecia e Bulgaria con la Turchia",
-      legs: [[[27.0, 38.3], [26.1, 39.0], .1], [[27.8, 37.0], [27.1, 36.8], 0], [[26.6, 40.2], [26.6, 41.4], 0], [[24.0, 32.2], [25.1, 35.2], -.1], [[34.9, 34.8], [33.3, 35.0], .1]],
-      lab: [30.5, 33.4, "start"] },
+      legs: [[[28.2, 37.6], [24.0, 38.6], .12]],
+      lab: [35.5, 33.4, "middle"] },
     { id: 5, key: "Western Balkan Route", name: "Balcani occidentali", color: "var(--blue)",
       from: "Paesi dei Balcani occidentali (Serbia, Bosnia, Macedonia del Nord, Albania…), in arrivo da Grecia e Turchia", to: "Frontiere terrestri di Bulgaria, Romania, Ungheria e Croazia con i Balcani", zone: "Confini terrestri di Bulgaria, Romania, Ungheria e Croazia con i paesi balcanici",
-      legs: [[[21.5, 43.0], [19.3, 45.7], .08], [[22.0, 43.6], [22.8, 45.4], -.08], [[19.0, 44.0], [16.0, 45.3], .08]],
+      legs: [[[21.8, 42.8], [19.3, 46.0], .08]],
       lab: [22.0, 49.4, "middle"] },
     { id: 6, key: "Eastern Borders Route", name: "Frontiere orientali", color: "var(--blue)",
       from: "Bielorussia, Russia, Ucraina e Moldova", to: "Frontiere di Polonia, Lituania, Lettonia, Finlandia, Estonia, Norvegia, Romania, Ungheria, Slovacchia", zone: "Frontiere terrestri con Moldova, Ucraina, Bielorussia e Russia",
-      legs: [[[26.5, 53.6], [23.3, 52.6], .1], [[26.8, 54.6], [24.2, 54.8], .1]],
+      legs: [[[27.4, 53.6], [23.4, 52.8], .1]],
       lab: [28.0, 56.2, "start"] }
   ];
   var CTY = [["Marocco", -6.8, 32], ["Algeria", 2.5, 29.5], ["Tunisia", 9.3, 33.4], ["Libia", 17.5, 28.5], ["Egitto", 29.8, 27], ["Mauritania", -10.5, 19.2], ["Senegal", -14, 14.6], ["Spagna", -3.8, 40.4], ["Italia", 12.2, 42.8], ["Grecia", 22, 39.4], ["Turchia", 33, 39.2], ["Polonia", 20, 52], ["Bielorussia", 28, 53.2], ["Ucraina", 31.5, 49.5], ["Serbia", 20.6, 44.2], ["Siria", 38.4, 35.2]];
   var CTY_NARROW = { "Libia": 1, "Tunisia": 1, "Algeria": 1, "Marocco": 1, "Turchia": 1, "Italia": 1, "Spagna": 1 };
-  var EXT = { type: "MultiPoint", coordinates: [[-24, 12], [42, 12], [42, 58], [-24, 58]] };
+  var EXT = { type: "MultiPoint", coordinates: [[-24, 12], [45, 12], [45, 58], [-24, 58]] };
 
   Promise.all([R.loadCSV("../data/frontex-rotte-annuali.csv"), d3.json("../data/world-50m.json")]).then(function (res) {
     var rows = res[0], world = res[1];
@@ -98,7 +98,7 @@
     ROUTES.forEach(function (r) {
       var row = byKey[r.key]; r.v25 = R.num(row["2025"]);
       var best = yrs.filter(function (y) { return y !== "2026"; }).reduce(function (a, y) { return R.num(row[y]) > R.num(row[a]) ? y : a; }, "2014");
-      r.peakY = best; r.peak = R.num(row[best]);
+      r.peakY = best; r.peak = R.num(row[best]); r.series = yrs.map(function (y) { return { y: +y, v: R.num(row[y]) || 0 }; });
     });
     var total = d3.sum(rows, function (r) { return R.num(r["2025"]); });
     var cm = ROUTES[0];
@@ -110,7 +110,7 @@
     var land = topojson.feature(world, world.objects.countries);
     var host = document.getElementById("map"), tip = R.tooltip(host);
     var maxV = d3.max(ROUTES, function (r) { return r.v25; });
-    var wScale = d3.scaleSqrt().domain([0, maxV]).range([1.2, 10]);
+    var wScale = d3.scaleLinear().domain([0, maxV]).range([0, 16]);
     var hl = function () {};
     // tabella
     var tb = d3.select("#table");
@@ -125,6 +125,23 @@
     });
     trs.on("pointerenter", function (ev, r) { hl(r); }).on("pointerleave", function () { hl(null); });
 
+    function spark(r) {
+      var Wd = 224, Hd = 86, mm = { l: 4, r: 6, t: 14, b: 16 };
+      var xs = d3.scaleLinear().domain([2014, 2026]).range([mm.l, Wd - mm.r]), ys = d3.scaleLinear().domain([0, d3.max(r.series, function (d) { return d.v; })]).range([Hd - mm.b, mm.t]);
+      var ln = d3.line().x(function (d) { return xs(d.y); }).y(function (d) { return ys(d.v); }).curve(d3.curveMonotoneX);
+      var full = r.series.filter(function (d) { return d.y <= 2025; }), last2 = r.series.slice(-2), pk = r.series.reduce(function (a, b) { return b.v > a.v ? b : a; });
+      var c = r.id === 1 ? "#d1452f" : "#1f4fd1";
+      return '<svg width="' + Wd + '" height="' + Hd + '" style="display:block;margin-top:8px;overflow:visible">' +
+        '<line x1="' + mm.l + '" x2="' + (Wd - mm.r) + '" y1="' + (Hd - mm.b) + '" y2="' + (Hd - mm.b) + '" stroke="#bbb" stroke-width="1"/>' +
+        '<path d="' + ln(full) + '" fill="none" stroke="' + c + '" stroke-width="2.2"/>' +
+        '<path d="' + ln(last2) + '" fill="none" stroke="' + c + '" stroke-width="2" stroke-dasharray="3 3"/>' +
+        '<circle cx="' + xs(2025) + '" cy="' + ys(r.series[r.series.length - 2].v) + '" r="3.5" fill="' + c + '"/>' +
+        '<circle cx="' + xs(2026) + '" cy="' + ys(r.series[r.series.length - 1].v) + '" r="3" fill="#fff" stroke="' + c + '" stroke-width="1.6"/>' +
+        '<text x="' + Math.min(xs(pk.y), Wd - 40) + '" y="' + (ys(pk.v) - 5) + '" font-size="10" font-weight="600" fill="#555" text-anchor="' + (pk.y > 2023 ? "end" : "middle") + '">' + f0(pk.v) + '</text>' +
+        '<text x="' + mm.l + '" y="' + (Hd - 3) + '" font-size="10" fill="#777">2014</text><text x="' + (Wd - mm.r) + '" y="' + (Hd - 3) + '" font-size="10" fill="#777" text-anchor="end">2026*</text></svg>' +
+        '<div style="font-size:11px;opacity:.7;margin-top:2px">* 2026 fino a ottobre</div>';
+    }
+    function tipFor(r) { return R.tipHTML({ title: r.name, value: f0(r.v25), unit: "rilevazioni nel 2025", rows: [["Picco (" + r.peakY + ")", f0(r.peak)]] }) + spark(r); }
     R.responsive(host, function (W, phase) {
       var narrow = R.isNarrow(W);
       var proj = d3.geoMercator().fitWidth(W, EXT), path = d3.geoPath(proj);
@@ -143,7 +160,7 @@
       var routeG = g.append("g");
       var groups = routeG.selectAll("g.rt").data(ROUTES).join("g").attr("class", "mark");
       groups.each(function (r) {
-        var gg = d3.select(this), sw = wScale(r.v25);
+        var gg = d3.select(this), sw = Math.max(2.4, wScale(r.v25));
         r.legs.forEach(function (L) {
           var a = P(L[0]), c = P(L[1]), dx = c[0] - a[0], dy = c[1] - a[1], dist = Math.hypot(dx, dy);
           var ux = dx / dist, uy = dy / dist, head = Math.max(6, sw * 1.8);
@@ -153,9 +170,8 @@
           var tx = end[0] - ctrl[0], ty = end[1] - ctrl[1], tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
           var tip0 = [end[0] + tx * head, end[1] + ty * head];
           gg.append("path").attr("d", "M" + a + "Q" + ctrl + " " + end).attr("fill", "none").style("stroke", r.color).style("stroke-width", sw).attr("stroke-linecap", "round").style("opacity", .85);
+          gg.append("path").attr("d", "M" + a + "Q" + ctrl + " " + end).attr("fill", "none").style("stroke", "transparent").style("stroke-width", Math.max(sw + 10, 22)).style("pointer-events", "stroke").attr("class", "hitarrow").style("cursor", "pointer");
           gg.append("path").attr("d", "M" + tip0 + "L" + [end[0] - ty * head * .62, end[1] + tx * head * .62] + "L" + [end[0] + ty * head * .62, end[1] - tx * head * .62] + "Z").style("fill", r.color).style("opacity", .95);
-          gg.append("circle").attr("cx", a[0]).attr("cy", a[1]).attr("r", 3.6).style("fill", "var(--bg)").style("stroke", r.color).style("stroke-width", 1.6);
-          gg.append("circle").attr("cx", tip0[0]).attr("cy", tip0[1]).attr("r", 1.6).style("fill", "var(--ink)");
         });
       });
       R.enter(groups, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, 0);
@@ -170,6 +186,8 @@
         tx.append("tspan").text(function (r) { return r.name; });
         tx.append("tspan").attr("class", "v").attr("x", function (r) { return r.lab[2] === "middle" ? 0 : 15; }).attr("dy", 14).text(function (r) { return f0(r.v25) + " nel 2025"; });
       }
+      groups.on("pointerenter pointerdown", function (ev, r) { hl(r); var q = d3.pointer(ev, host); tip.show(tipFor(r), q[0], q[1]); })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { hl(null); tip.hide(); } });
       hl = function (r) {
         groups.classed("is-dimmed", function (q) { return r && q !== r; });
         labs.classed("is-dimmed", function (q) { return r && q !== r; });
@@ -177,7 +195,7 @@
       };
       labs.on("pointerenter pointerdown", function (ev, r) {
         hl(r); var p = P([r.lab[0], r.lab[1]]);
-        tip.show(R.tipHTML({ title: r.name, value: f0(r.v25), unit: "rilevazioni nel 2025", rows: [["Picco (" + r.peakY + ")", f0(r.peak)]], note: r.zone }), p[0], p[1]);
+        tip.show(tipFor(r), p[0], p[1]);
       }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { hl(null); tip.hide(); } });
     });
     R.dismissOutside(host, function () { tip.hide(); hl(null); });
