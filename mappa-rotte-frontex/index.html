@@ -40,7 +40,7 @@
 <main class="radar">
   <header>
     <h1 class="r-title">Le rotte migratorie del Mediterraneo</h1>
-    <p class="r-sub">Attraversamenti irregolari rilevati alle frontiere esterne Ue nel 2025, per rotta. Mappa schematica: le frecce mostrano direzione e dimensione, non il percorso reale</p>
+    <p class="r-sub">Attraversamenti irregolari rilevati alle frontiere esterne Ue nel 2025, per rotta. Sono mostrate solo le rotte via mare (quella orientale include anche i passaggi via terra dalla Turchia). Mappa schematica: le frecce mostrano direzione e dimensione, non il percorso reale</p>
   </header>
   <div class="r-big" id="big" aria-hidden="true">
     <span class="r-big__num" id="big-num">&nbsp;</span>
@@ -71,24 +71,16 @@
       lab: [-2.0, 39.2, "start"] },
     { id: 3, key: "Western African Route", name: "Africa occidentale (Atlantico)", color: "var(--blue)",
       from: "Marocco meridionale e Sahara Occidentale, Mauritania, Senegal, Gambia, Guinea", to: "Isole Canarie (Spagna)", zone: "Confini marittimi delle Canarie",
-      legs: [[[-16.5, 20.9], [-15.5, 27.6], -.15]],
-      lab: [-14.0, 23.2, "start"] },
+      legs: [[[-13.0, 26.9], [-15.7, 28.0], .25]],
+      lab: [-17.0, 30.1, "start"] },
     { id: 4, key: "Eastern Mediterranean Route", name: "Mediterraneo orientale", color: "var(--blue)",
       from: "Turchia, Libia orientale, Libano e Siria", to: "Isole dell'Egeo (Lesbo, Chio, Samo, Coo), Creta, Cipro e frontiera terrestre di Grecia e Bulgaria con la Turchia", zone: "Cipro, mare della Grecia, confini terrestri di Grecia e Bulgaria con la Turchia",
       legs: [[[27.4, 37.7], [24.2, 38.6], .12]],
-      lab: [24.4, 37.1, "start"] },
-    { id: 5, key: "Western Balkan Route", name: "Balcani occidentali", color: "var(--blue)",
-      from: "Paesi dei Balcani occidentali (Serbia, Bosnia, Macedonia del Nord, Albania…), in arrivo da Grecia e Turchia", to: "Frontiere terrestri di Bulgaria, Romania, Ungheria e Croazia con i Balcani", zone: "Confini terrestri di Bulgaria, Romania, Ungheria e Croazia con i paesi balcanici",
-      legs: [[[21.8, 42.8], [19.3, 46.0], .08]],
-      lab: [22.0, 49.4, "middle"] },
-    { id: 6, key: "Eastern Borders Route", name: "Frontiere orientali", color: "var(--blue)",
-      from: "Bielorussia, Russia, Ucraina e Moldova", to: "Frontiere di Polonia, Lituania, Lettonia, Finlandia, Estonia, Norvegia, Romania, Ungheria, Slovacchia", zone: "Frontiere terrestri con Moldova, Ucraina, Bielorussia e Russia",
-      legs: [[[27.4, 53.6], [23.4, 52.8], .1]],
-      lab: [27.5, 52.4, "start"] }
+      lab: [25.8, 36.9, "middle"] }
   ];
-  var CTY = [["Marocco", -6.8, 32], ["Algeria", 2.5, 29.5], ["Tunisia", 8.7, 33.0], ["Libia", 17.5, 28.5], ["Egitto", 29.8, 27], ["Spagna", -3.8, 40.4], ["Italia", 12.2, 42.8], ["Grecia", 22, 39.4], ["Turchia", 33, 39.2], ["Polonia", 20, 52], ["Bielorussia", 28, 53.2], ["Ucraina", 31.5, 49.5], ["Serbia", 20.6, 44.2], ["Siria", 38.4, 35.2]];
+  var CTY = [["Marocco", -6.8, 32], ["Algeria", 2.5, 31], ["Tunisia", 9.0, 34.3], ["Libia", 17.5, 29.3], ["Egitto", 27.5, 28.6], ["Spagna", -3.8, 40.4], ["Italia", 12.2, 41.7], ["Grecia", 22, 39.4], ["Turchia", 28.6, 39.3], ["Polonia", 20, 52], ["Bielorussia", 28, 53.2], ["Ucraina", 31.5, 49.5], ["Serbia", 20.6, 44.2], ["Siria", 38.4, 35.2]];
   var CTY_NARROW = { "Libia": 1, "Tunisia": 1, "Algeria": 1, "Marocco": 1, "Turchia": 1, "Italia": 1, "Spagna": 1 };
-  var EXT = { type: "MultiPoint", coordinates: [[-24, 19.5], [45, 19.5], [45, 56.5], [-24, 56.5]] };
+  var EXT = { type: "MultiPoint", coordinates: [[-17.6, 26], [30.5, 26], [30.5, 43], [-17.6, 43]] };
 
   Promise.all([R.loadCSV("../data/frontex-rotte-annuali.csv"), d3.json("../data/world-50m.json")]).then(function (res) {
     var rows = res[0], world = res[1];
@@ -135,7 +127,7 @@
       proj.translate([proj.translate()[0], proj.translate()[1] - b[0][1]]);
       d3.select(host).select("svg").remove();
       var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
-        .attr("aria-label", "Mappa schematica delle sei rotte migratorie di Frontex verso l'Unione europea. Nel 2025 la più frequentata è il Mediterraneo centrale, con " + f0(cm.v25) + " rilevazioni, seguita da " + ROUTES.slice(1).sort(function (a, c) { return c.v25 - a.v25; }).slice(0, 2).map(function (r) { return r.name + " con " + f0(r.v25); }).join(" e ") + ".");
+        .attr("aria-label", "Mappa schematica delle quattro rotte migratorie via mare di Frontex verso l'Unione europea. Nel 2025 la più frequentata è il Mediterraneo centrale, con " + f0(cm.v25) + " rilevazioni, seguita da " + ROUTES.slice(1).sort(function (a, c) { return c.v25 - a.v25; }).slice(0, 2).map(function (r) { return r.name + " con " + f0(r.v25); }).join(" e ") + ".");
       svg.append("title").text("Rotte migratorie Frontex verso l'Ue, 2025");
       svg.append("clipPath").attr("id", "clip").append("rect").attr("width", W).attr("height", H);
       var g = svg.append("g").attr("clip-path", "url(#clip)");
