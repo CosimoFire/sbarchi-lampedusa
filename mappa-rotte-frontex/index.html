@@ -48,7 +48,7 @@
   </div>
   <figure class="r-chart" id="map">
     <p class="r-chart__head">Rotte migratorie verso l'Unione europea</p>
-    <div class="r-key" id="key" style="margin:0 0 6px"><span>Spessore della freccia = rilevazioni 2025</span><span>Passa sopra una freccia, o toccala, per vedere l'andamento dal 2014</span></div>
+    <div class="r-key" id="key" style="margin:0 0 6px"><span>Spessore della freccia = rilevazioni 2025</span><span><i class="sw" style="background:var(--ink);height:2px;width:16px;border-radius:0;vertical-align:middle"></i> Percorso del gommone della strage del 18 dicembre 2026</span><span>Passa sopra una freccia, o toccala, per vedere l'andamento dal 2014</span></div>
   </figure>
   <p class="r-note" style="margin-top:12px">Frontex conta gli attraversamenti irregolari rilevati alla frontiera esterna, non le persone: chi attraversa più confini (come sulla rotta balcanica) può essere contato più volte. Dati EUROSUR al 2 dicembre 2026. I dati 2026 arrivano a ottobre.</p>
   <footer class="r-foot">
@@ -63,19 +63,19 @@
     { id: 1, key: "Central Mediterranean Route", name: "Mediterraneo centrale", color: "var(--red)",
       from: "Libia (soprattutto ovest e Tripolitania), Tunisia (Sfax), Libia orientale; anche Algeria verso la Sardegna",
       to: "Lampedusa, Sicilia, Calabria, Puglia, Sardegna, Malta", zone: "Confini marittimi di Italia e Malta",
-      legs: [[[12.6, 32.8], [13.6, 36.6], .12]],
-      lab: [14.8, 32.3, "start"] },
+      legs: [[[14.2, 32.6], [14.9, 36.8], .1]],
+      lab: [15.6, 32.4, "start"] },
     { id: 2, key: "Western Mediterranean Route", name: "Mediterraneo occidentale", color: "var(--blue)",
       from: "Marocco (Nador, Tangeri) e Algeria (Oran, Orano)", to: "Costa spagnola (Andalusia, Murcia, Valencia), Baleari, Ceuta e Melilla", zone: "Frontiere terrestri e marittime della Spagna, Canarie escluse",
-      legs: [[[-0.6, 35.4], [-1.6, 37.6], .1]],
+      legs: [[[-0.7, 35.75], [-1.1, 37.5], .1]],
       lab: [-2.0, 39.2, "start"] },
     { id: 3, key: "Western African Route", name: "Africa occidentale (Atlantico)", color: "var(--blue)",
       from: "Marocco meridionale e Sahara Occidentale, Mauritania, Senegal, Gambia, Guinea", to: "Isole Canarie (Spagna)", zone: "Confini marittimi delle Canarie",
-      legs: [[[-16.9, 20.8], [-15.7, 27.9], -.15]],
+      legs: [[[-16.5, 20.9], [-15.5, 27.6], -.15]],
       lab: [-14.0, 23.2, "start"] },
     { id: 4, key: "Eastern Mediterranean Route", name: "Mediterraneo orientale", color: "var(--blue)",
       from: "Turchia, Libia orientale, Libano e Siria", to: "Isole dell'Egeo (Lesbo, Chio, Samo, Coo), Creta, Cipro e frontiera terrestre di Grecia e Bulgaria con la Turchia", zone: "Cipro, mare della Grecia, confini terrestri di Grecia e Bulgaria con la Turchia",
-      legs: [[[28.2, 37.6], [24.0, 38.6], .12]],
+      legs: [[[27.4, 37.7], [24.2, 38.6], .12]],
       lab: [35.5, 33.4, "middle"] },
     { id: 5, key: "Western Balkan Route", name: "Balcani occidentali", color: "var(--blue)",
       from: "Paesi dei Balcani occidentali (Serbia, Bosnia, Macedonia del Nord, Albania…), in arrivo da Grecia e Turchia", to: "Frontiere terrestri di Bulgaria, Romania, Ungheria e Croazia con i Balcani", zone: "Confini terrestri di Bulgaria, Romania, Ungheria e Croazia con i paesi balcanici",
@@ -86,7 +86,7 @@
       legs: [[[27.4, 53.6], [23.4, 52.8], .1]],
       lab: [27.5, 52.4, "start"] }
   ];
-  var CTY = [["Marocco", -6.8, 32], ["Algeria", 2.5, 29.5], ["Tunisia", 9.3, 33.4], ["Libia", 17.5, 28.5], ["Egitto", 29.8, 27], ["Spagna", -3.8, 40.4], ["Italia", 12.2, 42.8], ["Grecia", 22, 39.4], ["Turchia", 33, 39.2], ["Polonia", 20, 52], ["Bielorussia", 28, 53.2], ["Ucraina", 31.5, 49.5], ["Serbia", 20.6, 44.2], ["Siria", 38.4, 35.2]];
+  var CTY = [["Marocco", -6.8, 32], ["Algeria", 2.5, 29.5], ["Tunisia", 8.7, 33.0], ["Libia", 17.5, 28.5], ["Egitto", 29.8, 27], ["Spagna", -3.8, 40.4], ["Italia", 12.2, 42.8], ["Grecia", 22, 39.4], ["Turchia", 33, 39.2], ["Polonia", 20, 52], ["Bielorussia", 28, 53.2], ["Ucraina", 31.5, 49.5], ["Serbia", 20.6, 44.2], ["Siria", 38.4, 35.2]];
   var CTY_NARROW = { "Libia": 1, "Tunisia": 1, "Algeria": 1, "Marocco": 1, "Turchia": 1, "Italia": 1, "Spagna": 1 };
   var EXT = { type: "MultiPoint", coordinates: [[-24, 19.5], [45, 19.5], [45, 56.5], [-24, 56.5]] };
 
@@ -168,6 +168,21 @@
       var tx = labs.append("text").attr("class", "rlab").attr("x", 0).attr("y", 0).attr("text-anchor", function (r) { return r.lab[2] === "middle" ? "middle" : "start"; });
       tx.append("tspan").text(function (r) { return r.name; });
       if (!narrow) tx.append("tspan").attr("class", "v").attr("x", 0).attr("dy", 14).text(function (r) { return f0(r.v25) + " nel 2025"; });
+      // percorso Zuwara - Lampedusa (linea sottile, colore diverso)
+      var ZA = P([12.08, 32.93]), ZB = P([12.6, 35.5]);
+      var zdx = ZB[0] - ZA[0], zdy = ZB[1] - ZA[1], zd = Math.hypot(zdx, zdy), zux = zdx / zd, zuy = zdy / zd, zh = 8;
+      var zEnd = [ZB[0] - zux * zh * .7, ZB[1] - zuy * zh * .7], zCtl = [(ZA[0] + zEnd[0]) / 2 - zuy * zd * .06, (ZA[1] + zEnd[1]) / 2 + zux * zd * .06];
+      var ztx = zEnd[0] - zCtl[0], zty = zEnd[1] - zCtl[1], ztl = Math.hypot(ztx, zty) || 1; ztx /= ztl; zty /= ztl;
+      var zg = g.append("g").attr("class", "zuwara");
+      zg.append("path").attr("d", "M" + ZA + "Q" + zCtl + " " + zEnd).attr("fill", "none").style("stroke", "var(--ink)").style("stroke-width", 1.6).attr("stroke-linecap", "round");
+      zg.append("path").attr("d", "M" + [zEnd[0] + ztx * zh, zEnd[1] + zty * zh] + "L" + [zEnd[0] - zty * zh * .5, zEnd[1] + ztx * zh * .5] + "L" + [zEnd[0] + zty * zh * .5, zEnd[1] - ztx * zh * .5] + "Z").style("fill", "var(--ink)");
+      zg.append("path").attr("d", "M" + ZA + "Q" + zCtl + " " + zEnd).attr("fill", "none").style("stroke", "transparent").style("stroke-width", 18).style("pointer-events", "stroke").style("cursor", "pointer")
+        .on("pointerenter pointerdown", function (ev) { hl(null); var q = d3.pointer(ev, host); tip.show(R.tipHTML({ title: "Zuwara → Lampedusa", note: "Percorso del gommone coinvolto nella strage del 18 dicembre 2026" }), q[0], q[1]); })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") tip.hide(); });
+      if (!narrow) {
+        zg.append("text").attr("class", "rlab").attr("x", ZA[0] - 6).attr("y", ZA[1] + 4).attr("text-anchor", "end").style("font-size", "11px").text("Zuwara");
+        zg.append("text").attr("class", "rlab").attr("x", ZB[0] - 8).attr("y", ZB[1] - 2).attr("text-anchor", "end").style("font-size", "11px").text("Lampedusa");
+      }
       groups.on("pointerenter pointerdown", function (ev, r) { hl(r); var q = d3.pointer(ev, host); tip.show(tipFor(r), q[0], q[1]); })
         .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { hl(null); tip.hide(); } });
       hl = function (r) {
