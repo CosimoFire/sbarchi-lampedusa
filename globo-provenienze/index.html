@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Da dove vengono i migranti in Libia, Tunisia e Algeria – Radar QN</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+  .seg button { font: 600 13px var(--sans); padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 3px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  #globe svg { display: block; margin: 0 auto; cursor: grab; touch-action: pan-y; }
+  .lab { font: 600 11.5px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round; text-anchor: middle; }
+  .lab.d { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Da dove vengono i migranti in Libia, Tunisia e Algeria</h1>
+    <p class="r-sub">Principali nazionalità per paese. Trascina il globo per ruotarlo</p>
+  </header>
+  <div class="seg" id="seg"></div>
+  <figure class="r-chart" id="globe"></figure>
+  <div class="r-note">
+    <p style="margin:0 0 6px"><b>I tre paesi non sono confrontabili.</b> Lo spessore indica la quota all'interno di ciascun paese di arrivo, non il numero di persone.</p>
+    <p style="margin:0 0 6px"><b>Libia (rosso):</b> migranti presenti, stimati in 943.748 (IOM DTM, marzo-aprile 2026). Quote come riportate da Libya Herald.</p>
+    <p style="margin:0 0 6px"><b>Tunisia (blu):</b> solo i 7.258 rifugiati e richiedenti asilo registrati dall'UNHCR al 31 ottobre 2026, non tutti i migranti. Altre nazionalità: 13,3%.</p>
+    <p style="margin:0"><b>Algeria (tratteggio grigio):</b> non abbiamo trovato quote per nazionalità. Sono indicate alcune nazionalità segnalate tra le persone espulse verso il Niger (Alarme Phone Sahara, MMC), senza ordine né proporzione.</p>
+  </div>
+  <footer class="r-foot"><span>Fonte: IOM DTM, UNHCR, Alarme Phone Sahara, MMC</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function () {
+  var R = Radar, f = function (v) { return R.fmt(v, v % 1 ? 1 : 0); };
+  var DEST = { Libia: { c: [17, 28.5], col: "var(--red)" }, Tunisia: { c: [9.5, 34.3], col: "var(--blue)" }, Algeria: { c: [2, 29], col: "var(--grey)" } };
+  var sel = "Tutti", rot = [-18, -18], host = document.getElementById("globe"), redraw = function () {};
+  d3.select("#seg").selectAll("button").data(["Tutti", "Libia", "Tunisia", "Algeria"]).join("button").attr("type", "button").text(String)
+    .attr("aria-pressed", function (d) { return d === sel; })
+    .on("click", function (ev, d) { sel = d; d3.selectAll("#seg button").attr("aria-pressed", function (q) { return q === sel; }); redraw(); });
+  Promise.all([R.loadCSV("../data/provenienze-nordafrica.csv"), d3.json("../data/world-50m.json")]).then(function (res) {
+    var D = res[0].map(function (r) { return { to: r["Destinazione"], from: r["Origine"], p: [R.num(r["Lon"]), R.num(r["Lat"])], q: R.num(r["Quota"]), n: R.num(r["Persone"]) }; });
+    var countries = topojson.feature(res[1], res[1].objects.countries).features, tip = R.tooltip(host);
+    R.responsive(host, function (W) {
+      var S = Math.min(W, 620), proj = d3.geoOrthographic().fitExtent([[2, 2], [S - 2, S - 2]], { type: "Sphere" });
+      proj.scale(proj.scale() * 1.35).clipAngle(90);
+      var path = d3.geoPath(proj);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", S).attr("height", S).attr("role", "img")
+        .attr("aria-label", "Globo con le provenienze dei migranti verso Libia, Tunisia e Algeria. In Libia la prima nazionalità è quella sudanese, 34%.");
+      svg.append("clipPath").attr("id", "cp").append("circle").attr("cx", S / 2).attr("cy", S / 2).attr("r", S / 2 - 1);
+      var g = svg.append("g").attr("clip-path", "url(#cp)");
+      var sea = g.append("path").datum({ type: "Sphere" }).style("fill", "none").style("stroke", "var(--rule)");
+      var land = g.selectAll("path.l").data(countries).join("path").attr("class", "l").style("stroke", "var(--bg)").style("stroke-width", .6).style("fill", "var(--grey-5)");
+      var arcs = g.append("g"), labs = g.append("g");
+      function visible(p) { var r = proj.rotate(); return d3.geoDistance(p, [-r[0], -r[1]]) < Math.PI / 2 - .02; }
+      redraw = function () {
+        proj.rotate(rot); sea.attr("d", path); land.attr("d", path);
+        arcs.selectAll("*").remove(); labs.selectAll("*").remove();
+        var rows = D.filter(function (d) { return sel === "Tutti" || d.to === sel; });
+        rows.forEach(function (d) {
+          var to = DEST[d.to].c, ip = d3.geoInterpolate(d.p, to), w = isNaN(d.q) || !d.q ? 1.6 : 1.5 + d.q * .22, col = DEST[d.to].col;
+          var line = { type: "LineString", coordinates: d3.range(0, .93, .02).map(ip) };
+          var a = arcs.append("path").attr("d", path(line)).style("fill", "none").style("stroke", col).style("stroke-width", w).style("opacity", .75).attr("stroke-linecap", "round").attr("stroke-dasharray", d.q ? null : "4 4");
+          if (visible(ip(.97))) {
+            var e = proj(ip(.97)), b = proj(ip(.9)), dx = e[0] - b[0], dy = e[1] - b[1], l = Math.hypot(dx, dy) || 1, h = Math.max(7, w * 1.3); dx /= l; dy /= l;
+            arcs.append("path").attr("d", "M" + e + "L" + [e[0] - dx * h - dy * h * .6, e[1] - dy * h + dx * h * .6] + "L" + [e[0] - dx * h + dy * h * .6, e[1] - dy * h - dx * h * .6] + "Z").style("fill", col);
+          }
+          arcs.append("path").attr("d", path(line)).style("fill", "none").style("stroke", "transparent").style("stroke-width", Math.max(16, w + 8))
+            .on("pointerenter pointerdown", function (ev) {
+              var q = d3.pointer(ev, host); a.style("opacity", 1);
+              tip.show(R.tipHTML({ title: d.from + " → " + d.to, value: d.q ? f(d.q) + "%" : "n.d.", unit: d.q ? (d.to === "Libia" ? "dei migranti presenti" : "dei registrati UNHCR") : "quota non disponibile", rows: d.n ? [["Persone", R.fmt(d.n, 0)]] : [] }), q[0], q[1]);
+            }).on("pointerleave", function () { a.style("opacity", .75); tip.hide(); });
+        });
+        var seen = {};
+        rows.forEach(function (d) {
+          if (seen[d.from] || !visible(d.p)) return; seen[d.from] = 1;
+          var p = proj(d.p), own = rows.filter(function (x) { return x.from === d.from && x.q; });
+          labs.append("text").attr("class", "lab").attr("x", p[0]).attr("y", p[1] + 14).text(d.from + (sel !== "Tutti" && own.length ? " " + f(own[0].q) + "%" : ""));
+        });
+        Object.keys(DEST).forEach(function (k) {
+          if ((sel === "Tutti" || sel === k) && visible(DEST[k].c)) { var p = proj(DEST[k].c); labs.append("text").attr("class", "lab d").attr("x", p[0]).attr("y", p[1] - 8).text(k); }
+        });
+      };
+      svg.call(d3.drag().on("drag", function (ev) { tip.hide(); var k = 70 / proj.scale(); rot = [rot[0] + ev.dx * k, Math.max(-60, Math.min(60, rot[1] - ev.dy * k))]; redraw(); }));
+      redraw();
+    });
+  }).catch(function (e) { R.fail("#globe", e); });
+})();
+</script>
+</body>
+</html>

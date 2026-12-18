@@ -12,6 +12,7 @@ Pagine statiche (D3 v7) nello stile Radar. I dati sono CSV in `data/` (separator
 | `sbarchi-paese-imbarco` | Sbarcati in Italia per paese di imbarco, 2017-2026 | UNHCR su dati Ministero dell'Interno |
 | `sbarchi-paese-imbarco-quote` | Quota degli sbarcati per paese di imbarco, 2017-2026 | UNHCR su dati Ministero dell'Interno |
 | `morti-per-mille` | Morti e dispersi ogni 1.000 arrivati, Mediterraneo centrale | IOM MMP + IOM DTM Europe |
+| `globo-provenienze` | Globo: nazionalità dei migranti in Libia, Tunisia, Algeria | IOM DTM (via Libya Herald), UNHCR, Alarme Phone Sahara, MMC |
 | `mappa-morti-iom` | Mappa degli incidenti (celle di 1°) | IOM MMP |
 | `confronto-rotte` | Rotte Frontex e rotte IOM: differenze | Frontex, IOM |
 

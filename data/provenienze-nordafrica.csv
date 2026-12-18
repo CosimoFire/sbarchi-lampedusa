@@ -1,0 +1,15 @@
+Destinazione;Origine;Lon;Lat;Quota;Persone
+Libia;Sudan;30;15,5;34;
+Libia;Niger;8;17;20;
+Libia;Egitto;30,5;27;20;
+Libia;Ciad;19;15;10;
+Tunisia;Sudan;30;15,5;50,8;3685
+Tunisia;Siria;38,5;35;26,6;1933
+Tunisia;Somalia;46;5,5;5,4;394
+Tunisia;Camerun;12,5;6;2,0;145
+Tunisia;Eritrea;39;15,3;1,9;138
+Algeria;Niger;8;17;;
+Algeria;Mali;-2;17,5;;
+Algeria;Guinea;-11;10,5;;
+Algeria;Nigeria;8;9,5;;
+Algeria;Sudan;30;15,5;;
