@@ -27,8 +27,8 @@
     <div class="r-key" id="key" style="margin:0 0 6px"></div>
   </figure>
   <div class="r-note">
-    <p style="margin:0 0 6px"><b>Cosa sono i cerchi.</b> Ogni cerchio somma i morti accertati e i dispersi presunti di tutti gli incidenti IOM le cui coordinate cadono nella stessa cella di un grado di latitudine e longitudine (circa 100 km). L'area del cerchio è proporzionale al totale. Il colore è la rotta che IOM assegna all'incidente, non il luogo: un naufragio avvenuto davanti alla Grecia può risultare "Mediterraneo centrale" se la barca era partita dalla Libia verso l'Italia.</p>
-    <p style="margin:0">Dati dal 2014 al 15 dicembre 2026: 3.178 record IOM, 35.914 tra morti e dispersi sulle tre rotte del Mediterraneo. Sono mostrati 35.244 (98,1%): restano fuori le celle sotto i 15 casi (426 vittime) e 244 vittime di incidenti con coordinate fuori dal Mediterraneo, per esempio sulla costa atlantica del Marocco.</p>
+    <p style="margin:0 0 6px"><b>Cosa sono i cerchi.</b> Ogni cerchio somma i morti accertati e i dispersi presunti di tutti gli incidenti IOM le cui coordinate cadono nella stessa cella di un grado di latitudine e longitudine (circa 100 km). L'area del cerchio è proporzionale al totale. Il colore dipende dalla posizione: occidentale a ovest di 9° E (Spagna, Algeria), centrale tra 9° e 22° E (Tunisia, Libia, Italia, Malta), orientale a est di 22° E (Grecia, Turchia, Cipro, Egitto). Non è la rotta che IOM assegna all'incidente.</p>
+    <p style="margin:0">Dati dal 2014 al 15 dicembre 2026: 3.178 record IOM, 35.914 tra morti e dispersi sulle tre rotte del Mediterraneo. Sono mostrati 35.244 (98,1%): restano fuori i gruppi sotto i 15 casi per cella e rotta (426 vittime) e 244 vittime di incidenti con coordinate fuori dal Mediterraneo, per esempio sulla costa atlantica del Marocco.</p>
   </div>
   <footer class="r-foot">
     <span>Fonte: IOM, Missing Migrants Project, dati scaricati il 18 dicembre 2026</span>
@@ -38,13 +38,16 @@
 <script>
 (function () {
   var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
-  var RT = { "Central Mediterranean": { n: "Mediterraneo centrale", c: "var(--red)" }, "Western Mediterranean": { n: "Mediterraneo occidentale", c: "var(--blue-3)" }, "Eastern Mediterranean": { n: "Mediterraneo orientale", c: "var(--blue-4)" } };
+  var RT = { W: { n: "Mediterraneo occidentale", c: "var(--blue-2)" }, C: { n: "Mediterraneo centrale", c: "var(--red)" }, E: { n: "Mediterraneo orientale", c: "var(--blue-4)" } };
+  var zoneOf = function (lon) { return lon < 9 ? "W" : (lon < 22 ? "C" : "E"); };
   var CTY = [["Marocco", -6.8, 32], ["Algeria", 3, 30], ["Tunisia", 9.3, 33.6], ["Libia", 17.5, 29.8], ["Egitto", 29.5, 29.7], ["Spagna", -3.8, 40.2], ["Italia", 12.2, 43], ["Grecia", 22, 39.6], ["Turchia", 33, 39]];
   var EXT = { type: "MultiPoint", coordinates: [[-8, 29], [38, 29], [38, 45], [-8, 45]] };
   Promise.all([R.loadCSV("../data/iom-mappa-celle.csv"), d3.json("../data/world-50m.json")]).then(function (res) {
-    var D = res[0].map(function (r) { return { r: r["Rotta IOM"], lat: R.num(r["Lat"]), lon: R.num(r["Lon"]), d: R.num(r["Morti"]), m: R.num(r["Dispersi"]), n: R.num(r["Incidenti"]), v: R.num(r["Morti"]) + R.num(r["Dispersi"]) }; }).sort(function (a, b) { return b.v - a.v; });
+    var cm = {};
+    res[0].forEach(function (r) { var k = R.num(r["Lat"]) + ";" + R.num(r["Lon"]), o = cm[k] = cm[k] || { lat: R.num(r["Lat"]), lon: R.num(r["Lon"]), d: 0, m: 0, n: 0 }; o.d += R.num(r["Morti"]); o.m += R.num(r["Dispersi"]); o.n += R.num(r["Incidenti"]); });
+    var D = Object.keys(cm).map(function (k) { var o = cm[k]; o.r = zoneOf(o.lon); o.v = o.d + o.m; return o; }).sort(function (a, b) { return b.v - a.v; });
     var land = topojson.feature(res[1], res[1].objects.countries);
-    var tot = d3.sum(D, function (d) { return d.v; }), cmTot = d3.sum(D.filter(function (d) { return d.r === "Central Mediterranean"; }), function (d) { return d.v; });
+    var tot = d3.sum(D, function (d) { return d.v; }), cmTot = d3.sum(D.filter(function (d) { return d.r === "C"; }), function (d) { return d.v; });
     var top = D[0];
     var host = document.getElementById("c"), tip = R.tooltip(host);
     d3.select("#key").html(Object.keys(RT).map(function (k) { return '<span><i class="sw" style="background:' + RT[k].c + '"></i>' + RT[k].n + "</span>"; }).join(""));
