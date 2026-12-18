@@ -84,11 +84,11 @@
     { id: 6, key: "Eastern Borders Route", name: "Frontiere orientali", color: "var(--blue)",
       from: "Bielorussia, Russia, Ucraina e Moldova", to: "Frontiere di Polonia, Lituania, Lettonia, Finlandia, Estonia, Norvegia, Romania, Ungheria, Slovacchia", zone: "Frontiere terrestri con Moldova, Ucraina, Bielorussia e Russia",
       legs: [[[27.4, 53.6], [23.4, 52.8], .1]],
-      lab: [28.0, 56.2, "start"] }
+      lab: [28.0, 55.3, "start"] }
   ];
-  var CTY = [["Marocco", -6.8, 32], ["Algeria", 2.5, 29.5], ["Tunisia", 9.3, 33.4], ["Libia", 17.5, 28.5], ["Egitto", 29.8, 27], ["Mauritania", -10.5, 19.2], ["Senegal", -14, 14.6], ["Spagna", -3.8, 40.4], ["Italia", 12.2, 42.8], ["Grecia", 22, 39.4], ["Turchia", 33, 39.2], ["Polonia", 20, 52], ["Bielorussia", 28, 53.2], ["Ucraina", 31.5, 49.5], ["Serbia", 20.6, 44.2], ["Siria", 38.4, 35.2]];
+  var CTY = [["Marocco", -6.8, 32], ["Algeria", 2.5, 29.5], ["Tunisia", 9.3, 33.4], ["Libia", 17.5, 28.5], ["Egitto", 29.8, 27], ["Spagna", -3.8, 40.4], ["Italia", 12.2, 42.8], ["Grecia", 22, 39.4], ["Turchia", 33, 39.2], ["Polonia", 20, 52], ["Bielorussia", 28, 53.2], ["Ucraina", 31.5, 49.5], ["Serbia", 20.6, 44.2], ["Siria", 38.4, 35.2]];
   var CTY_NARROW = { "Libia": 1, "Tunisia": 1, "Algeria": 1, "Marocco": 1, "Turchia": 1, "Italia": 1, "Spagna": 1 };
-  var EXT = { type: "MultiPoint", coordinates: [[-24, 12], [45, 12], [45, 58], [-24, 58]] };
+  var EXT = { type: "MultiPoint", coordinates: [[-24, 19.5], [45, 19.5], [45, 56.5], [-24, 56.5]] };
 
   Promise.all([R.loadCSV("../data/frontex-rotte-annuali.csv"), d3.json("../data/world-50m.json")]).then(function (res) {
     var rows = res[0], world = res[1];
