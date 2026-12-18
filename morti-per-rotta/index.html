@@ -52,7 +52,7 @@
     { id: "em", name: "Mediterraneo orientale", color: "var(--blue-4)", routes: ["Eastern Mediterranean"] },
     { id: "ot", name: "Altre rotte europee", color: "var(--grey-4)", routes: ["Western Balkans", "Turkiye-Europe land route", "Belarus-EU border", "Mainland Europe to the UK", "Italy to France", "Ukraine to Europe"] }
   ];
-  var view = "all", curW = 0, drawFn = null, tipRef = null;
+  var view = /[?&]vista=bambini/.test(location.search) ? "kids" : "all", curW = 0, drawFn = null, tipRef = null;
   var T = {
     all: { sub: "Migranti morti o dispersi lungo le rotte verso l'Europa, per anno e rotta secondo la classificazione IOM. Il 2026 arriva al 15 dicembre", head: "Morti e dispersi per anno", unit: "morti e dispersi", noun: "morti e dispersi",
       note: "Cosa si conta: migranti morti o dispersi durante il viaggio verso un paese diverso da quello di residenza, a prescindere dallo status legale. I morti sono i corpi recuperati; i dispersi sono persone presunte morte, per esempio in un naufragio, mai ritrovate. Sono esclusi i morti nei centri di detenzione, dopo un rimpatrio o dopo essersi stabiliti in un nuovo paese. È una stima per difetto. Le rotte sono quelle assegnate da IOM a ogni incidente e non coincidono con quelle di Frontex (vedi confronto)." },
@@ -79,6 +79,8 @@
       if (R.reduced || !animate) bigNum.text(f0(val)); else { bigNum.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, bigVal, f0, "play"); }); }
     }
     function setText() { d3.select("#sub").text(T[view].sub); d3.select("#head").text(T[view].head); d3.select("#note").text(T[view].note); }
+    document.getElementById("t-all").setAttribute("aria-selected", view === "all");
+    document.getElementById("t-kids").setAttribute("aria-selected", view === "kids");
     setText(); setBig(true);
     var host = document.getElementById("c"), tip = R.tooltip(host), clear = function () {};
     R.dismissOutside(host, function () { tip.hide(); clear(); });
