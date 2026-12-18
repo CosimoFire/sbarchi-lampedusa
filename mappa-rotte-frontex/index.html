@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le rotte di Frontex: dove partono e dove arrivano – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .rt { margin-top: 18px; border-top: 1px solid var(--rule); }
+  .rt__row { display: grid; grid-template-columns: 26px 1.15fr 1.5fr 1.5fr 86px; gap: 4px 14px; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 13px; line-height: 1.4; cursor: default; transition: opacity .15s; }
+  .rt__row.is-dimmed { opacity: .35; }
+  .rt__row small { display: block; color: var(--ink-2); font-size: 11.5px; }
+  .rt__h { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .rt__n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; }
+  .rt__n small { font-weight: 400; }
+  .rt__b { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+  .rt__row b.name { font-weight: 600; }
+  .rt__lab { display: none; }
+  @media (max-width: 640px) {
+    .rt__h { display: none; }
+    .rt__row { grid-template-columns: 26px 1fr 86px; }
+    .rt__row > .c-from, .rt__row > .c-to { grid-column: 2 / 4; }
+    .rt__lab { display: inline; color: var(--ink-2); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; margin-right: 4px; }
+  }
+  .map-land { fill: var(--grey-5); stroke: var(--bg); stroke-width: .5px; }
+  .map-it { fill: var(--grey-4); }
+  .cty { font: 600 9.5px var(--sans); fill: var(--ink-2); letter-spacing: .06em; text-transform: uppercase; paint-order: stroke; stroke: var(--bg); stroke-width: 2.5px; opacity: .85; }
+  .rlab { font: 600 12.5px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round; }
+  .rlab tspan.v { font-weight: 400; fill: var(--ink-2); font-size: 11.5px; }
+  .badge-t { font: 700 10px var(--sans); fill: #fff; text-anchor: middle; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Le sei rotte di Frontex: dove partono, dove arrivano</h1>
+    <p class="r-sub">Attraversamenti irregolari rilevati alle frontiere esterne Ue nel 2025, per rotta. Mappa schematica: le frecce mostrano direzione e dimensione, non il percorso reale</p>
+  </header>
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+  <figure class="r-chart" id="map">
+    <p class="r-chart__head">Rotte migratorie verso l'Unione europea</p>
+    <div class="r-key" id="key" style="margin:0 0 6px"><span><i class="sw sw--ring"></i>zone di partenza tipiche</span><span><i class="sw" style="background:var(--ink)"></i>dove Frontex conta l'ingresso</span><span>spessore = rilevazioni 2025</span></div>
+  </figure>
+  <div class="rt" id="table"></div>
+  <p class="r-note" style="margin-top:12px">Frontex conta gli attraversamenti irregolari rilevati alla frontiera esterna, non le persone: chi attraversa più confini (come sulla rotta balcanica) può essere contato più volte. Dati EUROSUR al 2 dicembre 2026. I dati 2026 arrivano a ottobre.</p>
+  <footer class="r-foot">
+    <span>Fonte: Frontex, Detections of illegal border-crossings (EUROSUR), definizione delle rotte</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
+  var ROUTES = [
+    { id: 1, key: "Central Mediterranean Route", name: "Mediterraneo centrale", color: "var(--red)",
+      from: "Libia (soprattutto ovest e Tripolitania), Tunisia (Sfax), Libia orientale; anche Algeria verso la Sardegna",
+      to: "Lampedusa, Sicilia, Calabria, Puglia, Sardegna, Malta", zone: "Confini marittimi di Italia e Malta",
+      legs: [[[12.0, 32.8], [12.6, 35.5], .12], [[13.2, 32.9], [14.0, 36.9], .1], [[10.8, 34.7], [12.4, 35.5], -.1], [[24.0, 32.0], [16.6, 38.2], .12], [[7.8, 36.9], [8.8, 39.0], -.1]],
+      lab: [13.0, 31.0, "start"] },
+    { id: 2, key: "Western Mediterranean Route", name: "Mediterraneo occidentale", color: "var(--blue)",
+      from: "Marocco (Nador, Tangeri) e Algeria (Oran, Orano)", to: "Costa spagnola (Andalusia, Murcia, Valencia), Baleari, Ceuta e Melilla", zone: "Frontiere terrestri e marittime della Spagna, Canarie escluse",
+      legs: [[[-3.0, 35.4], [-2.2, 36.8], .1], [[-5.6, 35.8], [-5.3, 36.1], 0], [[0.6, 35.8], [-0.5, 38.0], .1], [[1.5, 36.6], [3.0, 39.2], .1]],
+      lab: [3.5, 37.4, "start"] },
+    { id: 3, key: "Western African Route", name: "Africa occidentale (Atlantico)", color: "var(--blue)",
+      from: "Marocco meridionale e Sahara Occidentale, Mauritania, Senegal, Gambia, Guinea", to: "Isole Canarie (Spagna)", zone: "Confini marittimi delle Canarie",
+      legs: [[[-12.9, 27.9], [-14.0, 28.4], .1], [[-17.0, 20.9], [-15.9, 27.9], -.15], [[-17.4, 14.7], [-16.0, 27.8], -.12]],
+      lab: [-21.5, 22.0, "start"] },
+    { id: 4, key: "Eastern Mediterranean Route", name: "Mediterraneo orientale", color: "var(--blue)",
+      from: "Turchia, Libia orientale, Libano e Siria", to: "Isole dell'Egeo (Lesbo, Chio, Samo, Coo), Creta, Cipro e frontiera terrestre di Grecia e Bulgaria con la Turchia", zone: "Cipro, mare della Grecia, confini terrestri di Grecia e Bulgaria con la Turchia",
+      legs: [[[27.0, 38.3], [26.1, 39.0], .1], [[27.8, 37.0], [27.1, 36.8], 0], [[26.6, 40.2], [26.6, 41.4], 0], [[24.0, 32.2], [25.1, 35.2], -.1], [[34.9, 34.8], [33.3, 35.0], .1]],
+      lab: [30.5, 33.4, "start"] },
+    { id: 5, key: "Western Balkan Route", name: "Balcani occidentali", color: "var(--blue)",
+      from: "Paesi dei Balcani occidentali (Serbia, Bosnia, Macedonia del Nord, Albania…), in arrivo da Grecia e Turchia", to: "Frontiere terrestri di Bulgaria, Romania, Ungheria e Croazia con i Balcani", zone: "Confini terrestri di Bulgaria, Romania, Ungheria e Croazia con i paesi balcanici",
+      legs: [[[21.5, 43.0], [19.3, 45.7], .08], [[22.0, 43.6], [22.8, 45.4], -.08], [[19.0, 44.0], [16.0, 45.3], .08]],
+      lab: [22.0, 49.4, "middle"] },
+    { id: 6, key: "Eastern Borders Route", name: "Frontiere orientali", color: "var(--blue)",
+      from: "Bielorussia, Russia, Ucraina e Moldova", to: "Frontiere di Polonia, Lituania, Lettonia, Finlandia, Estonia, Norvegia, Romania, Ungheria, Slovacchia", zone: "Frontiere terrestri con Moldova, Ucraina, Bielorussia e Russia",
+      legs: [[[26.5, 53.6], [23.3, 52.6], .1], [[26.8, 54.6], [24.2, 54.8], .1]],
+      lab: [28.0, 56.2, "start"] }
+  ];
+  var CTY = [["Marocco", -6.8, 32], ["Algeria", 2.5, 29.5], ["Tunisia", 9.3, 33.4], ["Libia", 17.5, 28.5], ["Egitto", 29.8, 27], ["Mauritania", -10.5, 19.2], ["Senegal", -14, 14.6], ["Spagna", -3.8, 40.4], ["Italia", 12.2, 42.8], ["Grecia", 22, 39.4], ["Turchia", 33, 39.2], ["Polonia", 20, 52], ["Bielorussia", 28, 53.2], ["Ucraina", 31.5, 49.5], ["Serbia", 20.6, 44.2], ["Siria", 38.4, 35.2]];
+  var CTY_NARROW = { "Libia": 1, "Tunisia": 1, "Algeria": 1, "Marocco": 1, "Turchia": 1, "Italia": 1, "Spagna": 1 };
+  var EXT = { type: "MultiPoint", coordinates: [[-24, 12], [42, 12], [42, 58], [-24, 58]] };
+
+  Promise.all([R.loadCSV("../data/frontex-rotte-annuali.csv"), d3.json("../data/world-50m.json")]).then(function (res) {
+    var rows = res[0], world = res[1];
+    var yrs = Object.keys(rows[0]).filter(function (k) { return /^\d{4}$/.test(k); });
+    var byKey = {}; rows.forEach(function (r) { byKey[r["Rotta"]] = r; });
+    ROUTES.forEach(function (r) {
+      var row = byKey[r.key]; r.v25 = R.num(row["2025"]);
+      var best = yrs.filter(function (y) { return y !== "2026"; }).reduce(function (a, y) { return R.num(row[y]) > R.num(row[a]) ? y : a; }, "2014");
+      r.peakY = best; r.peak = R.num(row[best]);
+    });
+    var total = d3.sum(rows, function (r) { return R.num(r["2025"]); });
+    var cm = ROUTES[0];
+    var bigNum = d3.select("#big-num"), pctF = function (v) { return fmt(v, 0) + "%"; };
+    d3.select("#big-label").text("degli ingressi irregolari nell'Ue nel 2025 passa dal Mediterraneo centrale: " + f0(cm.v25) + " rilevazioni su " + f0(total));
+    var share = cm.v25 / total * 100;
+    if (R.reduced) bigNum.text(pctF(share)); else { bigNum.text(pctF(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, share, pctF, "play"); }); }
+
+    var land = topojson.feature(world, world.objects.countries);
+    var host = document.getElementById("map"), tip = R.tooltip(host);
+    var maxV = d3.max(ROUTES, function (r) { return r.v25; });
+    var wScale = d3.scaleSqrt().domain([0, maxV]).range([1.2, 10]);
+    var hl = function () {};
+    // tabella
+    var tb = d3.select("#table");
+    tb.append("div").attr("class", "rt__row rt__h").style("cursor", "default").html("<span></span><span>Rotta</span><span>Da dove parte</span><span>Dove arriva</span><span style='text-align:right'>2025</span>");
+    var trs = tb.selectAll(".rt__r").data(ROUTES).join("div").attr("class", "rt__row rt__r");
+    trs.html(function (r) {
+      return '<span><span class="rt__b" style="background:' + r.color + '">' + r.id + '</span></span>' +
+        '<span><b class="name">' + r.name + '</b><small>' + r.zone + '</small></span>' +
+        '<span class="c-from"><span class="rt__lab">Parte da</span>' + r.from + '</span>' +
+        '<span class="c-to"><span class="rt__lab">Arriva a</span>' + r.to + '</span>' +
+        '<span class="rt__n">' + f0(r.v25) + '<small>picco ' + r.peakY + ': ' + f0(r.peak) + '</small></span>';
+    });
+    trs.on("pointerenter", function (ev, r) { hl(r); }).on("pointerleave", function () { hl(null); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var proj = d3.geoMercator().fitWidth(W, EXT), path = d3.geoPath(proj);
+      var b = path.bounds({ type: "Feature", geometry: EXT }), H = Math.ceil(b[1][1] - b[0][1]);
+      proj.translate([proj.translate()[0], proj.translate()[1] - b[0][1]]);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Mappa schematica delle sei rotte migratorie di Frontex verso l'Unione europea. Nel 2025 la più frequentata è il Mediterraneo centrale, con " + f0(cm.v25) + " rilevazioni, seguita da " + ROUTES.slice(1).sort(function (a, c) { return c.v25 - a.v25; }).slice(0, 2).map(function (r) { return r.name + " con " + f0(r.v25); }).join(" e ") + ".");
+      svg.append("title").text("Rotte migratorie Frontex verso l'Ue, 2025");
+      svg.append("clipPath").attr("id", "clip").append("rect").attr("width", W).attr("height", H);
+      var g = svg.append("g").attr("clip-path", "url(#clip)");
+      g.selectAll("path.l").data(land.features).join("path").attr("class", function (d) { return "map-land" + (d.properties.name === "Italy" ? " map-it" : ""); }).attr("d", path);
+      var P = function (c) { return proj(c); };
+      if (!narrow || true) g.append("g").selectAll("text").data(CTY.filter(function (c) { return !narrow || CTY_NARROW[c[0]]; })).join("text").attr("class", "cty").attr("text-anchor", "middle")
+        .attr("x", function (c) { return P([c[1], c[2]])[0]; }).attr("y", function (c) { return P([c[1], c[2]])[1]; }).text(function (c) { return c[0]; });
+      var routeG = g.append("g");
+      var groups = routeG.selectAll("g.rt").data(ROUTES).join("g").attr("class", "mark");
+      groups.each(function (r) {
+        var gg = d3.select(this), sw = wScale(r.v25);
+        r.legs.forEach(function (L) {
+          var a = P(L[0]), c = P(L[1]), dx = c[0] - a[0], dy = c[1] - a[1], dist = Math.hypot(dx, dy);
+          var ux = dx / dist, uy = dy / dist, head = Math.max(6, sw * 1.8);
+          var end = [c[0] - ux * head * .7, c[1] - uy * head * .7];
+          var ctrl = [(a[0] + end[0]) / 2 - uy * dist * L[2], (a[1] + end[1]) / 2 + ux * dist * L[2]];
+          // tangente finale per orientare la punta
+          var tx = end[0] - ctrl[0], ty = end[1] - ctrl[1], tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+          var tip0 = [end[0] + tx * head, end[1] + ty * head];
+          gg.append("path").attr("d", "M" + a + "Q" + ctrl + " " + end).attr("fill", "none").style("stroke", r.color).style("stroke-width", sw).attr("stroke-linecap", "round").style("opacity", .85);
+          gg.append("path").attr("d", "M" + tip0 + "L" + [end[0] - ty * head * .62, end[1] + tx * head * .62] + "L" + [end[0] + ty * head * .62, end[1] - tx * head * .62] + "Z").style("fill", r.color).style("opacity", .95);
+          gg.append("circle").attr("cx", a[0]).attr("cy", a[1]).attr("r", 3.6).style("fill", "var(--bg)").style("stroke", r.color).style("stroke-width", 1.6);
+          gg.append("circle").attr("cx", tip0[0]).attr("cy", tip0[1]).attr("r", 1.6).style("fill", "var(--ink)");
+        });
+      });
+      R.enter(groups, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, 0);
+      // etichette di rotta
+      var labs = g.append("g").selectAll("g").data(ROUTES).join("g").attr("class", "mark")
+        .attr("transform", function (r) { var p = P([r.lab[0], r.lab[1]]); return "translate(" + p[0] + "," + p[1] + ")"; });
+      var off = narrow ? 0 : 24;
+      labs.append("circle").attr("r", 9.5).style("fill", function (r) { return r.color; }).attr("cx", function (r) { return r.lab[2] === "middle" ? 0 : 0; });
+      labs.append("text").attr("class", "badge-t").attr("dy", "0.35em").text(function (r) { return r.id; });
+      if (!narrow) {
+        var tx = labs.append("text").attr("class", "rlab").attr("x", function (r) { return r.lab[2] === "middle" ? 0 : 15; }).attr("y", function (r) { return r.lab[2] === "middle" ? 25 : -2; }).attr("text-anchor", function (r) { return r.lab[2] === "middle" ? "middle" : "start"; });
+        tx.append("tspan").text(function (r) { return r.name; });
+        tx.append("tspan").attr("class", "v").attr("x", function (r) { return r.lab[2] === "middle" ? 0 : 15; }).attr("dy", 14).text(function (r) { return f0(r.v25) + " nel 2025"; });
+      }
+      hl = function (r) {
+        groups.classed("is-dimmed", function (q) { return r && q !== r; });
+        labs.classed("is-dimmed", function (q) { return r && q !== r; });
+        trs.classed("is-dimmed", function (q) { return r && q !== r; });
+      };
+      labs.on("pointerenter pointerdown", function (ev, r) {
+        hl(r); var p = P([r.lab[0], r.lab[1]]);
+        tip.show(R.tipHTML({ title: r.name, value: f0(r.v25), unit: "rilevazioni nel 2025", rows: [["Picco (" + r.peakY + ")", f0(r.peak)]], note: r.zone }), p[0], p[1]);
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { hl(null); tip.hide(); } });
+    });
+    R.dismissOutside(host, function () { tip.hide(); hl(null); });
+  }).catch(function (e) { R.fail("#map", e); });
+})();
+</script>
+</body>
+</html>

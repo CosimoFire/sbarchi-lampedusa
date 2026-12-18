@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gli sbarchi in Italia dal 2014 – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Sbarchi dopo Lampedusa: picco nel 2016, minimo nel 2019, nel 2026 più che dimezzati</h1>
+    <p class="r-sub">Migranti sbarcati in Italia per anno. Il cruscotto del Viminale parte dal 2014, l'anno dopo il naufragio di Lampedusa del 3 ottobre 2013 (oltre 360 morti)</p>
+  </header>
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+  <figure class="r-chart" id="anni">
+    <p class="r-chart__head">Migranti sbarcati per anno</p>
+    <div class="r-key" id="key" style="margin:0 0 6px"></div>
+  </figure>
+  <footer class="r-foot">
+    <span>Fonte: Viminale, Dipartimento della Pubblica Sicurezza, cruscotto statistico del 18 dicembre 2026. Dati suscettibili di consolidamento</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
+  Promise.all([R.loadCSV("../data/viminale-annuali.csv"), R.loadCSV("../data/viminale-stesso-periodo.csv")]).then(function (res) {
+    var D = res[0].map(function (r) { return { k: r["Anno"], v: R.num(r["Sbarcati"]), partial: !!r["Nota"] }; });
+    var sp = {}; res[1].forEach(function (r) { sp[r["Anno"]] = R.num(r["Sbarcati"]); });
+    var full = D.filter(function (d) { return !d.partial; });
+    var peak = full.reduce(function (a, b) { return b.v > a.v ? b : a; });
+    var low = full.reduce(function (a, b) { return b.v < a.v ? b : a; });
+    var cur = D[D.length - 1], chg = cur.v / sp["2025"] - 1;
+
+    var bigNum = d3.select("#big-num");
+    d3.select("#big-label").text("sbarcati nel " + cur.k + " al 18 dicembre: " + fmt(chg * 100, 1).replace("-", "−") + "% rispetto allo stesso periodo del 2025 (" + f0(sp["2025"]) + ")");
+    if (R.reduced) bigNum.text(f0(cur.v)); else { bigNum.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, cur.v, f0, "play"); }); }
+
+    var host = document.getElementById("anni"), tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      d3.select("#key").html('<span><i class="sw sw--hatch"></i>2026: dato parziale, al 18 dicembre</span>');
+      var m = { top: 44, right: 0, bottom: 28, left: narrow ? 44 : 52 }, H = narrow ? 320 : 380;
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleBand().domain(D.map(function (d) { return d.k; })).range([0, w]).paddingInner(narrow ? 0.2 : 0.28).paddingOuter(0.04);
+      var y = d3.scaleLinear().domain([0, 200000]).range([h, 0]);
+      var ticks = [0, 50000, 100000, 150000, 200000];
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a barre: i migranti sbarcati in Italia sono " + f0(peak.v) + " nel " + peak.k + ", il massimo, " + f0(low.v) + " nel " + low.k + ", il minimo, e " + f0(full[full.length - 1].v) + " nel " + full[full.length - 1].k + ". Nel " + cur.k + " sono " + f0(cur.v) + " al 18 dicembre.");
+      svg.append("title").text("Migranti sbarcati in Italia per anno, 2014-2026");
+      var defs = svg.append("defs");
+      var pat = defs.append("pattern").attr("id", "hatch").attr("width", 6).attr("height", 6).attr("patternUnits", "userSpaceOnUse").attr("patternTransform", "rotate(45)");
+      pat.append("rect").attr("width", 6).attr("height", 6).style("fill", "var(--bg)");
+      pat.append("rect").attr("width", 2.5).attr("height", 6).style("fill", "var(--blue)");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      g.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line").attr("x1", -m.left).attr("x2", w)
+        .attr("y1", function (d) { return Math.round(y(d)) + .5; }).attr("y2", function (d) { return Math.round(y(d)) + .5; }).attr("class", function (d) { return d === 0 ? "baseline" : null; });
+      g.append("g").selectAll("text").data(ticks.slice(1)).join("text").attr("class", "tick-label").attr("x", -m.left).attr("y", function (d) { return y(d) - 5; })
+        .text(function (d) { return narrow ? fmt(d / 1000) + " mila" : f0(d); });
+      var bars = g.append("g").selectAll("path").data(D).join("path").attr("class", "mark")
+        .style("fill", function (d) { return d === peak ? "var(--red)" : d.partial ? "url(#hatch)" : "var(--blue)"; })
+        .style("stroke", function (d) { return d.partial ? "var(--blue)" : null; }).style("stroke-width", function (d) { return d.partial ? 1 : null; });
+      R.enter(bars, phase, function (s) { s.attr("d", function (d) { return R.barPathV(x(d.k), h, x.bandwidth(), 0, 2); }); },
+        function (s) { s.attrTween("d", function (d) { return function (t) { var hh = (h - y(d.v)) * t; return R.barPathV(x(d.k), h - hh, x.bandwidth(), hh, 2); }; }); });
+      var vals = g.append("g").selectAll("text").data(narrow ? [peak, low, cur] : D).join("text").attr("class", "val-label mark").attr("text-anchor", "middle")
+        .attr("x", function (d) { return x(d.k) + x.bandwidth() / 2; }).attr("y", function (d) { return y(d.v) - 6; })
+        .style("font-size", narrow ? "11px" : null);
+      vals.each(function (d) { R.countUp(d3.select(this), d.v, narrow ? function (v) { return fmt(v / 1000, 0) + "k"; } : f0, phase); });
+      g.append("g").selectAll("text").data(D).join("text").attr("class", "tick-label").attr("text-anchor", "middle")
+        .attr("x", function (d) { return x(d.k) + x.bandwidth() / 2; }).attr("y", h + 18).text(function (d) { return narrow ? "’" + d.k.slice(2) : d.k; });
+      // annotazione: minimo
+      var an = g.append("g").attr("class", "anno");
+      var lx = x(low.k) + x.bandwidth() / 2, ly = y(low.v) - (narrow ? 22 : 30);
+      var t = an.append("text").attr("x", lx).attr("y", ly - 70).attr("text-anchor", "middle");
+      t.append("tspan").attr("x", lx).attr("font-weight", 600).text("Minimo nel " + low.k);
+      t.append("tspan").attr("x", lx).attr("dy", 16).text("−" + fmt((1 - low.v / peak.v) * 100, 0) + "% sul " + peak.k);
+      an.append("path").attr("d", "M" + lx + "," + (ly - 52) + "V" + ly); an.append("circle").attr("cx", lx).attr("cy", ly).attr("r", 1.75);
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * .7);
+      clear = function () { bars.classed("is-dimmed", false); };
+      g.append("g").selectAll("rect").data(D).join("rect").attr("class", "hit").attr("x", function (d) { return x(d.k) - x.step() * x.paddingInner() / 2; }).attr("width", x.step()).attr("y", -20).attr("height", h + 40)
+        .on("pointerenter pointerdown", function (ev, d) {
+          bars.classed("is-dimmed", function (s) { return s !== d; });
+          var prev = D.find(function (q) { return +q.k === +d.k - 1; });
+          var rows = (prev && !d.partial) ? [["Sull'anno prima", (d.v >= prev.v ? "+" : "−") + fmt(Math.abs(d.v / prev.v - 1) * 100, 1) + "%"]] : [];
+          tip.show(R.tipHTML({ title: d.k, value: f0(d.v), unit: "sbarcati", rows: rows, note: d.partial ? "Dato parziale, al 18 dicembre" : null }), x(d.k) + x.bandwidth() / 2 + m.left, y(d.v) + m.top);
+        }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#anni", e); });
+})();
+</script>
+</body>
+</html>

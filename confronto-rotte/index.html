@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotte Frontex e rotte IOM: le differenze – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .cmp { border-top: 1px solid var(--rule); margin-top: 6px; }
+  .cmp__h, .cmp__r { display: grid; grid-template-columns: 1.1fr 1.1fr 2fr; gap: 4px 16px; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 13px; line-height: 1.42; }
+  .cmp__h { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); padding: 8px 0; }
+  .cmp__r b { font-weight: 600; }
+  .cmp__r small { display: block; color: var(--ink-2); font-size: 11.5px; }
+  .cmp__tag { display: inline-block; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 1px 6px; border-radius: 3px; margin-right: 6px; color: #fff; background: var(--blue); }
+  .cmp__tag--no { background: var(--grey-3); }
+  .cmp__tag--near { background: var(--blue-3); }
+  .cmp__lab { display: none; }
+  .diff { margin: 18px 0 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .diff h3 { font: 700 14px var(--sans); margin: 0 0 4px; color: var(--ink); }
+  .diff p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  @media (max-width: 640px) {
+    .cmp__h { display: none; }
+    .cmp__r { grid-template-columns: 1fr; }
+    .cmp__lab { display: inline; color: var(--ink-2); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; margin-right: 4px; }
+    .diff { grid-template-columns: 1fr; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Frontex e IOM usano gli stessi nomi, ma contano cose diverse</h1>
+    <p class="r-sub">Le rotte di Frontex misurano chi entra nell'Ue, quelle di IOM dove si muore lungo il viaggio. Si sovrappongono, ma non coincidono</p>
+  </header>
+  <div class="diff">
+    <div><h3>Frontex: dove si entra</h3><p>Rotta = zona di frontiera esterna Ue in cui viene rilevato l'attraversamento irregolare (per esempio "confini marittimi di Italia e Malta"). Si contano eventi di attraversamento riportati dagli Stati, non persone, e non i morti.</p></div>
+    <div><h3>IOM: dove si muore</h3><p>Rotta = percorso del viaggio a cui IOM assegna ogni incidente, anche fuori dall'Ue (Sahara, Libia, Afghanistan-Iran) e nei paesi di transito. Si contano morti accertati e dispersi stimati, dal Missing Migrants Project.</p></div>
+  </div>
+  <div class="cmp" id="t"></div>
+  <p class="r-note" style="margin-top:12px">Un riscontro: gli arrivi via mare in Italia e a Malta nel 2024 secondo IOM DTM (66.855) coincidono con le rilevazioni Frontex sulla rotta del Mediterraneo centrale (66.855). Le due fonti sono confrontabili sugli arrivi, non sui morti, che Frontex non conta.</p>
+  <footer class="r-foot">
+    <span>Fonte: Frontex (EUROSUR, definizioni delle rotte); IOM Missing Migrants Project (campo "Migration Route"); IOM DTM Europe</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var rows = [
+    ["Mediterraneo centrale", "Central Mediterranean Route", "Central Mediterranean", "ok", "Quasi sovrapponibili: Frontex conta gli ingressi via mare in Italia e Malta, IOM i morti sulla rotta che dal Nordafrica porta a Italia e Malta. IOM include i naufragi al largo di Libia e Tunisia e i dispersi, Frontex solo chi è stato rilevato alla frontiera."],
+    ["Mediterraneo occidentale", "Western Mediterranean Route", "Western Mediterranean", "ok", "Stessa area: dal Marocco e dall'Algeria alla Spagna continentale e alle Baleari. Frontex include anche i valichi terrestri di Ceuta e Melilla, Canarie escluse."],
+    ["Africa occidentale (Canarie)", "Western African Route", "Western Africa / Atlantic route to the Canary Islands", "near", "Stesso viaggio con nome diverso. Frontex conta solo gli arrivi alle Canarie; IOM include anche gli incidenti lontani dalle isole, lungo le coste di Mauritania e Senegal."],
+    ["Mediterraneo orientale", "Eastern Mediterranean Route", "Eastern Mediterranean", "near", "Frontex include anche la frontiera terrestre di Grecia e Bulgaria con la Turchia e Cipro. IOM tratta il mare (Egeo, e anche i viaggi dalla Libia orientale verso Creta); i passaggi via terra sono in un'altra rotta, 'Türkiye-Europe land route'."],
+    ["Balcani occidentali", "Western Balkan Route", "Western Balkans", "near", "Frontex conta i passaggi alle frontiere Ue di Bulgaria, Romania, Ungheria e Croazia con i paesi balcanici. IOM conta i morti lungo il percorso nei Balcani, anche fuori dall'Ue."],
+    ["Bielorussia-Ue", "Eastern Borders Route", "Belarus-EU border", "near", "Frontex copre tutte le frontiere orientali (Bielorussia, Russia, Ucraina, Moldova). IOM separa 'Belarus-EU border' e 'Ukraine to Europe'."],
+    ["Altre rotte IOM", "nessuna", "Sahara Desert crossing, Horn of Africa, Italia-Francia, Europa-Regno Unito…", "no", "Fuori dal perimetro di Frontex: deserto del Sahara, Corno d'Africa, passaggi interni all'Europa (Italia-Francia) e verso il Regno Unito. Frontex ha invece rotte senza equivalente IOM, come il Mar Nero e il circuito Albania-Grecia."]
+  ];
+  var tag = { ok: ['cmp__tag', 'Quasi uguale'], near: ['cmp__tag cmp__tag--near', 'Simile, con differenze'], no: ['cmp__tag cmp__tag--no', 'Senza corrispondenza'] };
+  var t = document.getElementById("t");
+  t.innerHTML = '<div class="cmp__h"><span>Frontex</span><span>IOM</span><span>In cosa differiscono</span></div>' + rows.map(function (r) {
+    return '<div class="cmp__r"><span><span class="cmp__lab">Frontex</span><b>' + (r[1] === "nessuna" ? "Nessuna" : r[0]) + '</b><small>' + (r[1] === "nessuna" ? "" : r[1]) + '</small></span><span><span class="cmp__lab">IOM</span><b>' + r[2] + '</b></span><span><span class="' + tag[r[3]][0] + '">' + tag[r[3]][1] + '</span>' + r[4] + '</span></div>';
+  }).join("");
+  Radar.scheduleHeight();
+})();
+</script>
+</body>
+</html>

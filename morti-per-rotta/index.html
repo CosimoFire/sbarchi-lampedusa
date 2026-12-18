@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morti e dispersi per rotta – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Mediterraneo centrale, la rotta con più morti e dispersi dal 2014</h1>
+    <p class="r-sub">Migranti morti o dispersi lungo le rotte verso l'Europa, per anno e rotta secondo la classificazione IOM. Il 2026 arriva al 15 dicembre</p>
+  </header>
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+  <figure class="r-chart" id="c">
+    <p class="r-chart__head">Morti e dispersi per anno</p>
+    <div class="r-key" id="key" style="margin:0 0 6px"></div>
+  </figure>
+  <p class="r-note" id="note"></p>
+  <footer class="r-foot">
+    <span>Fonte: IOM, Missing Migrants Project, dati scaricati il 18 dicembre 2026. Classificazione per "Migration Route" di IOM</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
+  var G = [
+    { id: "cm", name: "Mediterraneo centrale", color: "var(--red)", routes: ["Central Mediterranean"] },
+    { id: "at", name: "Atlantico (Canarie)", color: "var(--blue-1)", routes: ["Atlantic route to the Canary Islands"] },
+    { id: "wm", name: "Mediterraneo occidentale", color: "var(--blue-3)", routes: ["Western Mediterranean"] },
+    { id: "em", name: "Mediterraneo orientale", color: "var(--blue-4)", routes: ["Eastern Mediterranean"] },
+    { id: "ot", name: "Altre rotte europee", color: "var(--grey-4)", routes: ["Western Balkans", "Turkiye-Europe land route", "Belarus-EU border", "Mainland Europe to the UK", "Italy to France", "Ukraine to Europe"] }
+  ];
+  R.loadCSV("../data/iom-rotte-annuali.csv").then(function (rows) {
+    var years = d3.range(2014, 2027);
+    var D = years.map(function (y) {
+      var o = { y: y, g: {} , tot: 0 };
+      G.forEach(function (g) { o.g[g.id] = d3.sum(rows, function (r) { return (+r["Anno"] === y && g.routes.indexOf(r["Rotta IOM"]) >= 0) ? R.num(r["Totale"]) : 0; }); o.tot += o.g[g.id]; });
+      return o;
+    });
+    var cmTot = d3.sum(D, function (d) { return d.g.cm; }), allTot = d3.sum(D, function (d) { return d.tot; });
+    var bigNum = d3.select("#big-num");
+    d3.select("#big-label").text("morti e dispersi nel Mediterraneo centrale dal 2014 al 15 dicembre 2026, il " + fmt(cmTot / allTot * 100, 0) + "% del totale delle rotte europee (" + f0(allTot) + ")");
+    if (R.reduced) bigNum.text(f0(cmTot)); else { bigNum.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, cmTot, f0, "play"); }); }
+    var peak = D.reduce(function (a, b) { return b.g.cm > a.g.cm ? b : a; });
+    d3.select("#note").text("Il Missing Migrants Project conta i morti accertati e i dispersi presunti, senza distinguere se sia arrivato o no. Le rotte sono quelle assegnate da IOM a ogni incidente e non coincidono con quelle di Frontex (vedi confronto).");
+    var host = document.getElementById("c"), tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      d3.select("#key").html(G.map(function (g) { return '<span><i class="sw" style="background:' + g.color + '"></i>' + g.name + "</span>"; }).join(""));
+      var m = { top: 14, right: 0, bottom: 28, left: narrow ? 40 : 46 }, H = narrow ? 320 : 380, w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleBand().domain(years).range([0, w]).paddingInner(narrow ? .2 : .26).paddingOuter(.04);
+      var y = d3.scaleLinear().domain([0, 6000]).range([h, 0]), ticks = [0, 2000, 4000, 6000];
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a barre impilate: morti e dispersi per anno e rotta. Il Mediterraneo centrale ha il massimo nel " + peak.y + " con " + f0(peak.g.cm) + ". Dal 2014 sono " + f0(cmTot) + " su " + f0(allTot) + ".");
+      svg.append("title").text("Morti e dispersi per rotta, 2014-2026");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      g.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line").attr("x1", -m.left).attr("x2", w).attr("y1", function (d) { return Math.round(y(d)) + .5; }).attr("y2", function (d) { return Math.round(y(d)) + .5; }).attr("class", function (d) { return d === 0 ? "baseline" : null; });
+      g.append("g").selectAll("text").data(ticks.slice(1)).join("text").attr("class", "tick-label").attr("x", -m.left).attr("y", function (d) { return y(d) - 5; }).text(f0);
+      var segs = []; D.forEach(function (d) { var acc = 0; G.forEach(function (gr) { var v = d.g[gr.id]; if (v > 0) segs.push({ d: d, g: gr, y0: acc, y1: acc + v }); acc += v; }); });
+      var bars = g.append("g").selectAll("rect").data(segs).join("rect").attr("class", "mark").style("fill", function (s) { return s.g.color; })
+        .attr("x", function (s) { return x(s.d.y); }).attr("width", x.bandwidth());
+      R.enter(bars, phase, function (s) { s.attr("y", h).attr("height", 0); }, function (s) { s.attr("y", function (q) { return y(q.y1); }).attr("height", function (q) { return Math.max(0, y(q.y0) - y(q.y1) - 1.5); }); });
+      g.append("g").selectAll("text").data(years).join("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("x", function (yy) { return x(yy) + x.bandwidth() / 2; }).attr("y", h + 18).text(function (yy) { return narrow ? "’" + String(yy).slice(2) : yy; });
+      var an = g.append("g").attr("class", "anno"), px = x(peak.y) + x.bandwidth() / 2;
+      var t = an.append("text").attr("x", px + (narrow ? 20 : 8)).attr("y", y(peak.tot) - 6).attr("text-anchor", "start").attr("font-weight", 600).text(f0(peak.tot) + " nel " + peak.y);
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR);
+      clear = function () { bars.classed("is-dimmed", false); };
+      g.append("g").selectAll("rect").data(D).join("rect").attr("class", "hit").attr("x", function (d) { return x(d.y) - x.step() * x.paddingInner() / 2; }).attr("width", x.step()).attr("y", -10).attr("height", h + 20)
+        .on("pointerenter pointerdown", function (ev, d) {
+          bars.classed("is-dimmed", function (s) { return s.d !== d; });
+          tip.show(R.tipHTML({ title: d.y + (d.y === 2026 ? " (al 15 dicembre)" : ""), value: f0(d.tot), unit: "morti e dispersi", rows: G.filter(function (gr) { return d.g[gr.id] > 0; }).map(function (gr) { return [gr.name, f0(d.g[gr.id])]; }) }), x(d.y) + x.bandwidth() / 2 + m.left, y(d.tot) + m.top);
+        }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#c", e); });
+})();
+</script>
+</body>
+</html>

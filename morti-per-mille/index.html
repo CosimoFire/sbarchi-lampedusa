@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morti ogni mille arrivi – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Mediterraneo centrale: ogni mille arrivati, quanti morti e dispersi</h1>
+    <p class="r-sub">Morti e dispersi sulla rotta del Mediterraneo centrale ogni 1.000 migranti sbarcati in Italia e a Malta. Solo dati IOM</p>
+  </header>
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+  <figure class="r-chart" id="c">
+    <p class="r-chart__head">Morti e dispersi ogni 1.000 arrivati</p>
+    <div class="r-key" id="key" style="margin:0 0 6px"><span><i class="sw sw--ring"></i>2026: dato parziale, al 15 dicembre</span></div>
+  </figure>
+  <p class="r-note">Come si legge: nel 2019, per ogni 1.000 persone arrivate in Italia e a Malta, se ne contano circa 85 morte o disperse sulla stessa rotta. Il rapporto non è la probabilità di morire: i morti includono persone partite e mai arrivate, i dispersi sono stime, e gli arrivi non contano chi è stato riportato indietro o intercettato in mare.</p>
+  <footer class="r-foot">
+    <span>Fonte: IOM, Missing Migrants Project (morti e dispersi, rotta Central Mediterranean) e IOM DTM Europe (arrivi via mare in Italia e Malta)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
+  R.loadCSV("../data/iom-morti-su-arrivi-med-centrale.csv").then(function (rows) {
+    var D = rows.map(function (r) { var d = R.num(r["Morti e dispersi"]), a = R.num(r["Arrivi Italia"]) + R.num(r["Arrivi Malta"]); return { y: +r["Anno"], dead: d, arr: a, rate: d / a * 1000, partial: !!r["Nota"] }; });
+    var full = D.filter(function (d) { return !d.partial; });
+    var hi = full.reduce(function (a, b) { return b.rate > a.rate ? b : a; }), lo = full.reduce(function (a, b) { return b.rate < a.rate ? b : a; });
+    var cur = D[D.length - 1];
+    var bigNum = d3.select("#big-num"), f1 = function (v) { return fmt(v, 0); };
+    d3.select("#big-label").text("morti e dispersi ogni 1.000 arrivati nel " + hi.y + ", il valore più alto dal 2016 (" + f0(hi.dead) + " morti e dispersi, " + f0(hi.arr) + " arrivi). Il minimo è del " + lo.y + ": " + fmt(lo.rate, 0));
+    if (R.reduced) bigNum.text(f1(hi.rate)); else { bigNum.text(f1(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, hi.rate, f1, "play"); }); }
+    var host = document.getElementById("c"), tip = R.tooltip(host);
+    R.dismissOutside(host, function () { tip.hide(); host.querySelectorAll(".xh").forEach(function (n) { n.style.opacity = 0; }); });
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var m = { top: 30, right: narrow ? 14 : 20, bottom: 28, left: narrow ? 36 : 40 }, H = narrow ? 300 : 360, w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scalePoint().domain(D.map(function (d) { return d.y; })).range([0, w]).padding(.3);
+      var y = d3.scaleLinear().domain([0, 100]).range([h, 0]), ticks = [0, 25, 50, 75, 100];
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a linee: morti e dispersi ogni mille arrivati nel Mediterraneo centrale. Massimo nel " + hi.y + " con " + fmt(hi.rate, 0) + ", minimo nel " + lo.y + " con " + fmt(lo.rate, 0) + ", " + fmt(D[D.length - 2].rate, 0) + " nel " + D[D.length - 2].y + ".");
+      svg.append("title").text("Morti e dispersi ogni 1.000 arrivati, Mediterraneo centrale");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      g.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line").attr("x1", -m.left).attr("x2", w).attr("y1", function (d) { return Math.round(y(d)) + .5; }).attr("y2", function (d) { return Math.round(y(d)) + .5; }).attr("class", function (d) { return d === 0 ? "baseline" : null; });
+      g.append("g").selectAll("text").data(ticks.slice(1)).join("text").attr("class", "tick-label").attr("x", -m.left).attr("y", function (d) { return y(d) - 5; }).text(f0);
+      g.append("g").selectAll("text").data(D).join("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("x", function (d) { return x(d.y); }).attr("y", h + 18).text(function (d) { return narrow ? "’" + String(d.y).slice(2) : d.y; });
+      var line = d3.line().x(function (d) { return x(d.y); }).y(function (d) { return y(d.rate); }).curve(d3.curveMonotoneX);
+      var path = g.append("path").attr("class", "mark").attr("fill", "none").style("stroke", "var(--blue)").style("stroke-width", 3).attr("stroke-linecap", "round").attr("d", line(full));
+      var dash = g.append("path").attr("class", "mark").attr("fill", "none").style("stroke", "var(--blue)").style("stroke-width", 2).attr("stroke-dasharray", "3 4").attr("d", line(D.slice(-2)));
+      var L = path.node().getTotalLength();
+      if (phase !== "static") { path.attr("stroke-dasharray", L).attr("stroke-dashoffset", L); if (phase === "play") path.transition().duration(R.DUR * 1.4).ease(R.EASE).attr("stroke-dashoffset", 0).on("end", function () { path.attr("stroke-dasharray", null); }); }
+      g.append("g").selectAll("circle").data(D).join("circle").attr("cx", function (d) { return x(d.y); }).attr("cy", function (d) { return y(d.rate); }).attr("r", function (d) { return d === hi ? 5 : 3.5; })
+        .style("fill", function (d) { return d === hi ? "var(--red)" : d.partial ? "var(--bg)" : "var(--blue)"; }).style("stroke", function (d) { return d.partial ? "var(--blue)" : "var(--bg)"; }).style("stroke-width", function (d) { return d.partial ? 1.75 : 1.5; });
+      var an = g.append("g").attr("class", "anno");
+      an.append("text").attr("x", x(hi.y)).attr("y", y(hi.rate) - 22).attr("text-anchor", "middle").attr("font-weight", 600).style("fill", "var(--red)").text(fmt(hi.rate, 0) + " nel " + hi.y);
+      an.append("text").attr("x", x(cur.y) - (narrow ? 6 : 0)).attr("y", y(cur.rate) - 14).attr("text-anchor", "end").text(fmt(cur.rate, 0));
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR);
+      var xh = g.append("g").attr("class", "xh").style("opacity", 0); xh.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h);
+      g.append("rect").attr("class", "hit").attr("x", -10).attr("width", w + 20).attr("y", 0).attr("height", h)
+        .on("pointermove pointerdown", function (ev) {
+          var px = d3.pointer(ev, g.node())[0], d = D.reduce(function (a, b) { return Math.abs(x(b.y) - px) < Math.abs(x(a.y) - px) ? b : a; });
+          xh.style("opacity", 1).select("line").attr("x1", x(d.y)).attr("x2", x(d.y));
+          tip.show(R.tipHTML({ title: d.y + (d.partial ? " (al 15 dicembre)" : ""), value: fmt(d.rate, 1), unit: "ogni 1.000 arrivati", rows: [["Morti e dispersi", f0(d.dead)], ["Arrivi Italia e Malta", f0(d.arr)]] }), x(d.y) + m.left, y(d.rate) + m.top);
+        }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); xh.style("opacity", 0); } });
+    });
+  }).catch(function (e) { R.fail("#c", e); });
+})();
+</script>
+</body>
+</html>

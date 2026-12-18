@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nazionalità degli sbarcati – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Chi sbarca nel 2026: Bangladesh e Algeria davanti a Eritrea e Somalia</h1>
+    <p class="r-sub">Migranti sbarcati in Italia dal 1° gennaio al 18 dicembre 2026, per nazionalità dichiarata allo sbarco</p>
+  </header>
+  <figure class="r-chart" id="c">
+    <p class="r-chart__head">Primi quindici paesi di nazionalità dichiarata</p>
+  </figure>
+  <footer class="r-foot">
+    <span>Fonte: Viminale, Dipartimento della Pubblica Sicurezza, cruscotto del 18 dicembre 2026. "Altre" può includere persone ancora in identificazione</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
+  R.loadCSV("../data/viminale-nazionalita-2026.csv").then(function (rows) {
+    var D = rows.map(function (r) { return { k: r["Nazionalità"], v: R.num(r["Sbarcati"]) }; });
+    var tot = d3.sum(D, function (d) { return d.v; });
+    var host = document.getElementById("c"), tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W), labW = narrow ? 92 : 116, row = narrow ? 28 : 30, bh = 18;
+      var m = { top: 4, right: narrow ? 70 : 90, bottom: 4, left: labW }, H = m.top + m.bottom + row * D.length, w = W - m.left - m.right;
+      var x = d3.scaleLinear().domain([0, d3.max(D.slice(0, 15), function (d) { return d.v; })]).range([0, w]);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a barre: " + D[0].k + " " + f0(D[0].v) + " sbarcati, " + D[1].k + " " + f0(D[1].v) + ", " + D[2].k + " " + f0(D[2].v) + ". Totale " + f0(tot) + ".");
+      svg.append("title").text("Migranti sbarcati nel 2026 per nazionalità");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      var yy = function (i) { return i * row + (row - bh) / 2; };
+      g.append("g").selectAll("text").data(D).join("text").attr("class", "tick-label").attr("x", -labW).attr("y", function (d, i) { return yy(i) + bh / 2; }).attr("dy", "0.35em")
+        .style("fill", function (d, i) { return i === 0 ? "var(--ink)" : null; }).style("font-weight", function (d, i) { return i === 0 ? 600 : null; }).text(function (d) { return d.k; });
+      g.append("line").attr("class", "baseline").attr("x1", .5).attr("x2", .5).attr("y1", 0).attr("y2", row * D.length);
+      var bars = g.append("g").selectAll("path").data(D).join("path").attr("class", "mark")
+        .style("fill", function (d, i) { return i === 0 ? "var(--red)" : d.k === "Altre" ? "var(--grey-4)" : "var(--blue)"; });
+      R.enter(bars, phase, function (s) { s.attr("d", function (d, i) { return R.barPathH(1, yy(i), 0, bh, 2); }); },
+        function (s) { s.attrTween("d", function (d) { var i = D.indexOf(d); return function (t) { return R.barPathH(1, yy(i), x(d.v) * t, bh, 2); }; }); });
+      var vals = g.append("g").selectAll("text").data(D).join("text").attr("class", "val-label mark").attr("x", function (d) { return x(d.v) + 7; }).attr("y", function (d, i) { return yy(i) + bh / 2; }).attr("dy", "0.35em");
+      vals.each(function (d) { R.countUp(d3.select(this), d.v, f0, phase); });
+      clear = function () { bars.classed("is-dimmed", false); vals.classed("is-dimmed", false); };
+      g.append("g").selectAll("rect").data(D).join("rect").attr("class", "hit").attr("x", -labW).attr("width", W).attr("y", function (d, i) { return i * row; }).attr("height", row)
+        .on("pointerenter pointerdown", function (ev, d) {
+          bars.classed("is-dimmed", function (q) { return q !== d; }); vals.classed("is-dimmed", function (q) { return q !== d; });
+          tip.show(R.tipHTML({ title: d.k, value: f0(d.v), unit: "sbarcati", rows: [["Quota sul totale", R.pct(d.v / tot)]] }), Math.min(x(d.v) + m.left, W - 20), yy(D.indexOf(d)) + m.top);
+        }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#c", e); });
+})();
+</script>
+</body>
+</html>

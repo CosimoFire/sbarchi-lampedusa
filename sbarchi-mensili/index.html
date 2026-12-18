@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sbarchi al mese – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Nel 2026 mai più di 4mila sbarchi al mese</h1>
+    <p class="r-sub">Migranti sbarcati in Italia per mese, confronto 2024-2026. Il 2026 arriva a novembre: dicembre è ancora in corso</p>
+  </header>
+  <figure class="r-chart" id="c">
+    <p class="r-chart__head">Migranti sbarcati per mese</p>
+    <div class="r-key" id="key" style="margin:0 0 6px"></div>
+  </figure>
+  <footer class="r-foot">
+    <span>Fonte: Viminale, Dipartimento della Pubblica Sicurezza, cruscotto statistico del 18 dicembre 2026</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
+  R.loadCSV("../data/viminale-mensili.csv").then(function (rows) {
+    var yrs = ["2024", "2025", "2026"];
+    var col = { "2024": "var(--grey-4)", "2025": "var(--grey-2)", "2026": "var(--blue)" };
+    var S = yrs.map(function (y) { return { y: y, pts: rows.map(function (r, i) { return { i: i, m: r["Mese"], v: R.num(r[y]) }; }).filter(function (p) { return p.v != null; }) }; });
+    var max26 = d3.max(S[2].pts, function (p) { return p.v; });
+    var host = document.getElementById("c"), tip = R.tooltip(host);
+    R.dismissOutside(host, function () { tip.hide(); host.querySelectorAll(".xh").forEach(function (n) { n.style.opacity = 0; }); });
+    var mon = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      d3.select("#key").html(narrow ? yrs.map(function (y) { return '<span><i class="sw" style="background:' + col[y] + '"></i>' + y + "</span>"; }).join("") : "").style("display", narrow ? null : "none");
+      var m = { top: 20, right: narrow ? 10 : 56, bottom: 28, left: narrow ? 40 : 46 }, H = narrow ? 300 : 360;
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scalePoint().domain(d3.range(12)).range([0, w]);
+      var y = d3.scaleLinear().domain([0, 9000]).range([h, 0]);
+      var ticks = [0, 3000, 6000, 9000];
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a linee: sbarchi mensili in Italia. Nel 2026 il massimo mensile è " + f0(max26) + ", nel 2025 " + f0(d3.max(S[1].pts, function (p) { return p.v; })) + ", nel 2024 " + f0(d3.max(S[0].pts, function (p) { return p.v; })) + ".");
+      svg.append("title").text("Sbarchi mensili in Italia, 2024-2026");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      g.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line").attr("x1", -m.left).attr("x2", w)
+        .attr("y1", function (d) { return Math.round(y(d)) + .5; }).attr("y2", function (d) { return Math.round(y(d)) + .5; }).attr("class", function (d) { return d === 0 ? "baseline" : null; });
+      g.append("g").selectAll("text").data(ticks.slice(1)).join("text").attr("class", "tick-label").attr("x", -m.left).attr("y", function (d) { return y(d) - 5; }).text(f0);
+      g.append("g").selectAll("text").data(d3.range(12)).join("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("x", x).attr("y", h + 18)
+        .text(function (i) { return narrow ? mon[i][0].toUpperCase() : mon[i]; });
+      var line = d3.line().x(function (p) { return x(p.i); }).y(function (p) { return y(p.v); }).curve(d3.curveMonotoneX);
+      var paths = g.append("g").selectAll("path").data(S.slice().reverse().reverse()).join("path").attr("class", "mark").attr("fill", "none")
+        .attr("d", function (s) { return line(s.pts); }).style("stroke", function (s) { return col[s.y]; }).style("stroke-width", function (s) { return s.y === "2026" ? 3 : 2; })
+        .attr("stroke-linecap", "round");
+      paths.each(function () {
+        var L = this.getTotalLength(), p = d3.select(this);
+        if (phase === "static") return;
+        p.attr("stroke-dasharray", L).attr("stroke-dashoffset", L);
+        if (phase === "play") p.transition().duration(R.DUR * 1.4).ease(R.EASE).attr("stroke-dashoffset", 0).on("end", function () { p.attr("stroke-dasharray", null); });
+      });
+      // etichette dirette (desktop)
+      if (!narrow) {
+        g.append("g").selectAll("text").data(S).join("text").attr("class", "series-label").style("fill", function (s) { return s.y === "2026" ? "var(--blue)" : s.y === "2025" ? "var(--ink-2)" : "var(--ink-2)"; })
+          .attr("x", function (s) { return x(s.pts[s.pts.length - 1].i) + 8; }).attr("y", function (s) { return y(s.pts[s.pts.length - 1].v) + (s.y === "2024" ? -7 : s.y === "2025" ? 7 : 0); }).attr("dy", "0.35em").text(function (s) { return s.y; });
+      }
+      // annotazione: massimo 2025
+      var pk = S[1].pts.reduce(function (a, b) { return b.v > a.v ? b : a; });
+      var an = g.append("g").attr("class", "anno");
+      var px = x(pk.i), py = y(pk.v) - 5, tx = narrow ? Math.min(px, w - 70) : px;
+      an.append("text").attr("x", tx).attr("y", py - 30).attr("text-anchor", narrow && tx !== px ? "middle" : "middle").append("tspan").attr("x", tx).attr("font-weight", 600).text(f0(pk.v));
+      an.append("text").attr("x", tx).attr("y", py - 14).attr("text-anchor", "middle").text("max 2025, " + pk.m);
+      an.append("path").attr("d", "M" + px + "," + (py - 8) + "V" + py).style("stroke-width", .75);
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR);
+      // crosshair
+      var xh = g.append("g").attr("class", "xh").style("opacity", 0);
+      xh.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h);
+      var dots = xh.selectAll("circle").data(S).join("circle").attr("r", 4).style("fill", function (s) { return col[s.y]; }).style("stroke", "var(--bg)").style("stroke-width", 1.5);
+      function move(ev) {
+        var px = d3.pointer(ev, g.node())[0];
+        var i = Math.max(0, Math.min(11, Math.round(px / (w / 11))));
+        xh.style("opacity", 1).select("line").attr("x1", x(i)).attr("x2", x(i));
+        dots.attr("cx", x(i)).attr("cy", function (s) { var p = s.pts[i]; return p ? y(p.v) : -99; }).style("display", function (s) { return s.pts[i] ? null : "none"; });
+        var r = rows[i];
+        tip.show(R.tipHTML({ title: r["Mese"].charAt(0).toUpperCase() + r["Mese"].slice(1), rows: S.slice().reverse().map(function (s) { var p = s.pts[i]; return [s.y, p ? f0(p.v) : "–"]; }) }), x(i) + m.left, m.top + 10);
+      }
+      g.append("rect").attr("class", "hit").attr("x", -10).attr("width", w + 20).attr("y", 0).attr("height", h)
+        .on("pointermove pointerdown", move).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); xh.style("opacity", 0); } });
+    });
+  }).catch(function (e) { R.fail("#c", e); });
+})();
+</script>
+</body>
+</html>
