@@ -1,41 +1,19 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <style>
 html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#f7f8f9;font-family:'Libre Franklin',Arial,sans-serif}
 .card{position:relative;width:1200px;height:630px;overflow:hidden}
-svg{position:absolute;left:0;top:0}
-.land{fill:#d7d8da;stroke:#f7f8f9;stroke-width:1px}
-.it{fill:#b1b4b8}
-.cty{font:600 15px 'Libre Franklin';fill:#6b6b6b;letter-spacing:.1em;text-transform:uppercase;paint-order:stroke;stroke:#f7f8f9;stroke-width:4px;text-anchor:middle}
-.city{font:700 21px 'Libre Franklin';fill:#1a1a1a;paint-order:stroke;stroke:#f7f8f9;stroke-width:5px;stroke-linejoin:round}
-.km{font:600 17px 'Libre Franklin';fill:#1a1a1a;paint-order:stroke;stroke:#f7f8f9;stroke-width:5px;stroke-linejoin:round}
-.txt{position:absolute;left:44px;top:40px;width:400px}
+iframe{position:absolute;border:0;width:2000px;height:1500px;left:-1431px;top:-1253px;transform:scale(1.7);transform-origin:0 0}
+.txt{position:absolute;left:0;top:0;width:340px;padding:34px 0 22px 44px;background:none}
 .kick{font-size:14px;font-weight:600;color:#d1452f;letter-spacing:.06em;text-transform:uppercase;margin:0 0 10px}
-h1{font-family:'Newsreader',Georgia,serif;font-weight:700;font-size:52px;line-height:1.04;margin:0;color:#0c0c0c}
-.sub{font-size:19px;line-height:1.4;color:#444;margin:16px 0 0}
-.foot{position:absolute;left:44px;bottom:26px;font-size:13px;color:#555}
-</style></head><body><div class="card" id="c"><div class="txt"><p class="kick">18 dicembre 2026</p><h1>Da Zuwara a Lampedusa</h1><p class="sub">Il percorso del gommone coinvolto nella strage</p></div><div class="foot">Mappa schematica · Elaborazione Radar – QN</div></div>
+h1{font-family:'Newsreader',Georgia,serif;font-weight:700;font-size:48px;line-height:1.04;margin:0;color:#0c0c0c}
+.sub{font-size:18px;line-height:1.4;color:#444;margin:14px 0 0}
+.foot{position:absolute;left:44px;bottom:24px;font-size:13px;color:#555}
+</style></head><body><div class="card">
+<iframe id="f" src="../mappa-rotte-frontex/"></iframe>
+<div class="txt"><p class="kick">18 dicembre 2026</p><h1>Da Zuwara a Lampedusa</h1><p class="sub">Il percorso del gommone coinvolto nella strage</p></div>
+<div class="foot">Fonte: Frontex · Elaborazione Radar – QN</div>
+</div>
 <script>
-d3.json('../data/world-50m.json').then(function(w){
-  var W=1200,H=630,land=topojson.feature(w,w.objects.countries);
-  var ext={type:'MultiPoint',coordinates:[[7.8,31.5],[17.6,31.5],[17.6,38.2],[7.8,38.2]]};
-  var proj=d3.geoMercator().fitExtent([[0,0],[W,H]],ext),path=d3.geoPath(proj);
-  var svg=d3.select('#c').insert('svg','.txt').attr('width',W).attr('height',H);
-  svg.append('g').selectAll('path').data(land.features).join('path').attr('class',function(d){return 'land'+(d.properties.name==='Italy'?' it':'')}).attr('d',path);
-  [['Tunisia',9.3,34.6],['Libia',12.6,31.6],['Sicilia',13.9,37.55],['Malta',15.25,35.45]].forEach(function(c){var p=proj([c[1],c[2]]);svg.append('text').attr('class','cty').attr('x',p[0]).attr('y',p[1]).text(c[0])});
-  var A=proj([12.08,32.93]),B=proj([12.6,35.51]);
-  var dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d,h=18;
-  var end=[B[0]-ux*h*.7,B[1]-uy*h*.7],ctl=[(A[0]+end[0])/2-uy*d*.05,(A[1]+end[1])/2+ux*d*.05];
-  var tx=end[0]-ctl[0],ty=end[1]-ctl[1],tl=Math.hypot(tx,ty);tx/=tl;ty/=tl;
-  var g=svg.append('g');
-  g.append('path').attr('d','M'+A+'Q'+ctl+' '+end).attr('fill','none').style('stroke','#1a1a1a').style('stroke-width',2.6).attr('stroke-linecap','round');
-  g.append('path').attr('d','M'+[end[0]+tx*h,end[1]+ty*h]+'L'+[end[0]-ty*h*.5,end[1]+tx*h*.5]+'L'+[end[0]+ty*h*.5,end[1]-tx*h*.5]+'Z').style('fill','#1a1a1a');
-  g.append('circle').attr('cx',A[0]).attr('cy',A[1]).attr('r',6).style('fill','#f7f8f9').style('stroke','#1a1a1a').style('stroke-width',2.6);
-  svg.append('text').attr('class','city').attr('x',A[0]+16).attr('y',A[1]+22).text('Zuwara');
-  svg.append('text').attr('class','city').attr('x',B[0]-18).attr('y',B[1]+8).attr('text-anchor','end').text('Lampedusa');
-  var km=Math.round(d3.geoDistance([12.08,32.93],[12.6,35.51])*6371/10)*10;
-  svg.append('text').attr('class','km').attr('x',(A[0]+B[0])/2+16).attr('y',(A[1]+B[1])/2).text('circa '+km+' km');
-});
+document.getElementById('f').addEventListener('load',function(){var d=this.contentDocument;var s=d.createElement('style');s.textContent=':root{--red:#ec8f82!important}header,.r-big,.r-chart__head,.r-note,.r-foot,footer,.r-key{display:none!important}.mark{opacity:1!important;transition:none!important}body,html,.radar{background:transparent!important}.radar{padding:0!important;max-width:none!important}';d.head.appendChild(s);});
 </script></body></html>
