@@ -1,0 +1,22 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#f7f8f9;font-family:'Libre Franklin',Arial,sans-serif}
+.card{position:relative;width:1200px;height:630px}
+.txt{position:absolute;left:56px;top:56px;width:420px}
+.kick{font-size:15px;font-weight:600;color:#d1452f;letter-spacing:.06em;text-transform:uppercase;margin:0 0 16px}
+h1{font-family:'Newsreader',Georgia,serif;font-weight:700;font-size:58px;line-height:1.04;margin:0;color:#0c0c0c}
+.sub{font-size:19px;line-height:1.4;color:#6b6b6b;margin:22px 0 0}
+.foot{position:absolute;left:56px;bottom:40px;font-size:14px;color:#6b6b6b}
+.logo{position:absolute;left:56px;bottom:72px;height:30px}
+.map{position:absolute;left:470px;top:0;width:730px;height:630px;overflow:hidden}
+iframe{position:absolute;border:0;width:760px;height:1000px;left:0;top:-30px;transform:scale(.98);transform-origin:0 0}
+</style></head><body><div class="card">
+<div class="txt"><p class="kick">Dati Frontex</p><h1>Le rotte migratorie del Mediterraneo</h1>
+<p class="sub">Da dove partono, dove arrivano, quanti attraversamenti.</p></div>
+<div class="foot">Fonte: Frontex · Elaborazione Radar – QN</div>
+<div class="map"><iframe id="f" src="../mappa-rotte-frontex/"></iframe></div>
+</div>
+<script>
+document.getElementById('f').addEventListener('load',function(){var d=this.contentDocument;var s=d.createElement('style');s.textContent='header,.r-big,.r-chart__head,.r-note,.r-foot,footer,.r-key{display:none!important}.mark{opacity:1!important;transition:none!important}body,html,.radar{background:transparent!important}';d.head.appendChild(s);});
+</script></body></html>

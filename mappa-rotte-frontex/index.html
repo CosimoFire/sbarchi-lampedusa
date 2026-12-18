@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Le rotte di Frontex: dove partono e dove arrivano – Radar QN</title>
+<title>Le rotte migratorie del Mediterraneo – Radar QN</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
@@ -39,7 +39,7 @@
 <body>
 <main class="radar">
   <header>
-    <h1 class="r-title">Le rotte migratorie verso l'Europa secondo Frontex</h1>
+    <h1 class="r-title">Le rotte migratorie del Mediterraneo</h1>
     <p class="r-sub">Attraversamenti irregolari rilevati alle frontiere esterne Ue nel 2025, per rotta. Mappa schematica: le frecce mostrano direzione e dimensione, non il percorso reale</p>
   </header>
   <div class="r-big" id="big" aria-hidden="true">
@@ -64,15 +64,15 @@
       from: "Libia (soprattutto ovest e Tripolitania), Tunisia (Sfax), Libia orientale; anche Algeria verso la Sardegna",
       to: "Lampedusa, Sicilia, Calabria, Puglia, Sardegna, Malta", zone: "Confini marittimi di Italia e Malta",
       legs: [[[12.6, 32.8], [13.6, 36.6], .12]],
-      lab: [10.5, 31.0, "start"] },
+      lab: [14.8, 32.3, "start"] },
     { id: 2, key: "Western Mediterranean Route", name: "Mediterraneo occidentale", color: "var(--blue)",
       from: "Marocco (Nador, Tangeri) e Algeria (Oran, Orano)", to: "Costa spagnola (Andalusia, Murcia, Valencia), Baleari, Ceuta e Melilla", zone: "Frontiere terrestri e marittime della Spagna, Canarie escluse",
       legs: [[[-0.6, 35.4], [-1.6, 37.6], .1]],
-      lab: [3.5, 37.4, "start"] },
+      lab: [-2.0, 39.2, "start"] },
     { id: 3, key: "Western African Route", name: "Africa occidentale (Atlantico)", color: "var(--blue)",
       from: "Marocco meridionale e Sahara Occidentale, Mauritania, Senegal, Gambia, Guinea", to: "Isole Canarie (Spagna)", zone: "Confini marittimi delle Canarie",
       legs: [[[-16.9, 20.8], [-15.7, 27.9], -.15]],
-      lab: [-21.5, 22.0, "start"] },
+      lab: [-14.5, 21.0, "start"] },
     { id: 4, key: "Eastern Mediterranean Route", name: "Mediterraneo orientale", color: "var(--blue)",
       from: "Turchia, Libia orientale, Libano e Siria", to: "Isole dell'Egeo (Lesbo, Chio, Samo, Coo), Creta, Cipro e frontiera terrestre di Grecia e Bulgaria con la Turchia", zone: "Cipro, mare della Grecia, confini terrestri di Grecia e Bulgaria con la Turchia",
       legs: [[[28.2, 37.6], [24.0, 38.6], .12]],
@@ -165,13 +165,9 @@
       var labs = g.append("g").selectAll("g").data(ROUTES).join("g").attr("class", "mark")
         .attr("transform", function (r) { var p = P([r.lab[0], r.lab[1]]); return "translate(" + p[0] + "," + p[1] + ")"; });
       var off = narrow ? 0 : 24;
-      labs.append("circle").attr("r", 9.5).style("fill", function (r) { return r.color; }).attr("cx", function (r) { return r.lab[2] === "middle" ? 0 : 0; });
-      labs.append("text").attr("class", "badge-t").attr("dy", "0.35em").text(function (r) { return r.id; });
-      if (!narrow) {
-        var tx = labs.append("text").attr("class", "rlab").attr("x", function (r) { return r.lab[2] === "middle" ? 0 : 15; }).attr("y", function (r) { return r.lab[2] === "middle" ? 25 : -2; }).attr("text-anchor", function (r) { return r.lab[2] === "middle" ? "middle" : "start"; });
-        tx.append("tspan").text(function (r) { return r.name; });
-        tx.append("tspan").attr("class", "v").attr("x", function (r) { return r.lab[2] === "middle" ? 0 : 15; }).attr("dy", 14).text(function (r) { return f0(r.v25) + " nel 2025"; });
-      }
+      var tx = labs.append("text").attr("class", "rlab").attr("x", 0).attr("y", 0).attr("text-anchor", function (r) { return r.lab[2] === "middle" ? "middle" : "start"; });
+      tx.append("tspan").text(function (r) { return r.name; });
+      if (!narrow) tx.append("tspan").attr("class", "v").attr("x", 0).attr("dy", 14).text(function (r) { return f0(r.v25) + " nel 2025"; });
       groups.on("pointerenter pointerdown", function (ev, r) { hl(r); var q = d3.pointer(ev, host); tip.show(tipFor(r), q[0], q[1]); })
         .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { hl(null); tip.hide(); } });
       hl = function (r) {
