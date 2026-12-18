@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quote per paese di imbarco – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Libia, Tunisia, poi di nuovo Libia: cambia la quota di chi parte da ciascun paese</h1>
+    <p class="r-sub">Quota di sbarcati in Italia via mare per paese di imbarco, in percentuale. Non sono le partenze totali: mancano gli intercettati e chi è diretto altrove</p>
+  </header>
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+  <figure class="r-chart" id="c">
+    <p class="r-chart__head">Quota degli sbarcati per paese di imbarco, %</p>
+    <div class="r-key" id="key" style="margin:0 0 6px"></div>
+  </figure>
+  <p class="r-note" id="note"></p>
+  <footer class="r-foot">
+    <span>Fonte: UNHCR su dati del Ministero dell'Interno, cruscotti annuali sugli sbarchi in Italia (2026: aggiornamento al 13 dicembre, dati provvisori)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
+  var G = [
+    { id: "Libia", name: "Libia", color: "var(--blue-2)" },
+    { id: "Tunisia", name: "Tunisia", color: "var(--blue-4)" },
+    { id: "Turchia", name: "Turchia", color: "var(--grey-3)" },
+    { id: "Algeria", name: "Algeria", color: "var(--red-3)" },
+    { id: "Altri", name: "Altri paesi", color: "var(--grey-5)" }
+  ];
+  R.loadCSV("../data/unhcr-paese-imbarco.csv").then(function (rows) {
+    var D = rows.map(function (r) { var o = { y: +r["Anno"], v: {}, tot: R.num(r["Totale"]) }; G.forEach(function (g) { o.v[g.id] = R.num(r[g.id]); }); return o; });
+    var years = D.map(function (d) { return d.y; });
+    var sh = function (d, id) { return d.v[id] / d.tot * 100; };
+    var d25 = D.filter(function (d) { return d.y === 2025; })[0], d23 = D.filter(function (d) { return d.y === 2023; })[0], d26 = D.filter(function (d) { return d.y === 2026; })[0], d19 = D.filter(function (d) { return d.y === 2019; })[0];
+    var bigNum = d3.select("#big-num"), bv = Math.round(sh(d25, "Libia"));
+    d3.select("#big-label").text("degli sbarcati in Italia nel 2025 era partito dalla Libia. Nel 2023 era il " + fmt(sh(d23, "Libia"), 0) + "%: quell'anno la Tunisia pesò per il " + fmt(sh(d23, "Tunisia"), 0) + "%");
+    var pct = function (v) { return fmt(v, 0) + "%"; };
+    if (R.reduced) bigNum.text(pct(bv)); else { bigNum.text(pct(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, bv, pct, "play"); }); }
+    d3.select("#note").text("Per il 2017 il cruscotto UNHCR indica solo la Libia (91%): gli altri paesi sono qui raggruppati sotto «Altri paesi». Il 2026 arriva al 13 dicembre. «Altri paesi» comprende Grecia, Libano, Albania, Montenegro, Egitto e arrivi non classificati.");
+    var host = document.getElementById("c"), tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      d3.select("#key").html(G.map(function (g) { return '<span><i class="sw" style="background:' + g.color + '"></i>' + g.name + "</span>"; }).join(""));
+      var m = { top: 14, right: 0, bottom: 28, left: narrow ? 40 : 46 }, H = narrow ? 320 : 380, w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleBand().domain(years).range([0, w]).paddingInner(narrow ? .2 : .26).paddingOuter(.04);
+      var y = d3.scaleLinear().domain([0, 100]).range([h, 0]), ticks = [0, 25, 50, 75, 100];
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a barre al 100%: quota degli sbarcati in Italia per paese di imbarco, per anno. Nel 2025 il " + pct(sh(d25, "Libia")) + " è partito dalla Libia, nel 2023 il " + pct(sh(d23, "Tunisia")) + " dalla Tunisia.");
+      svg.append("title").text("Quota per paese di imbarco, 2017-2026");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      g.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line").attr("x1", -m.left).attr("x2", w).attr("y1", function (d) { return Math.round(y(d)) + .5; }).attr("y2", function (d) { return Math.round(y(d)) + .5; }).attr("class", function (d) { return d === 0 ? "baseline" : null; });
+      g.append("g").selectAll("text").data(ticks.slice(1)).join("text").attr("class", "tick-label").attr("x", -m.left).attr("y", function (d) { return y(d) - 5; }).text(function (d) { return d + "%"; });
+      var segs = []; D.forEach(function (d) { var acc = 0; G.forEach(function (gr) { var v = d.v[gr.id] / d.tot * 100; if (v > 0) segs.push({ d: d, g: gr, v: v, y0: acc, y1: acc + v }); acc += v; }); });
+      var bars = g.append("g").selectAll("rect").data(segs).join("rect").attr("class", "mark").style("fill", function (s) { return s.g.color; })
+        .attr("x", function (s) { return x(s.d.y); }).attr("width", x.bandwidth());
+      R.enter(bars, phase, function (s) { s.attr("y", h).attr("height", 0); }, function (s) { s.attr("y", function (q) { return y(q.y1); }).attr("height", function (q) { return Math.max(0, y(q.y0) - y(q.y1) - 1.5); }); });
+      var lab = g.append("g").selectAll("text").data(segs.filter(function (s) { return s.v >= (narrow ? 12 : 7); })).join("text").attr("text-anchor", "middle").attr("font-size", narrow ? 9.5 : 11).attr("font-weight", 600).attr("x", function (s) { return x(s.d.y) + x.bandwidth() / 2; }).attr("y", function (s) { return y((s.y0 + s.y1) / 2) + 4; }).style("fill", function (s) { return (s.g.id === "Libia" || s.g.id === "Algeria") ? "#fff" : "#1a1a1a"; }).style("pointer-events", "none").text(function (s) { return fmt(s.v, 0); });
+      R.enter(lab, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR);
+      g.append("g").selectAll("text").data(years).join("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("x", function (yy) { return x(yy) + x.bandwidth() / 2; }).attr("y", h + 18).text(function (yy) { return narrow ? "’" + String(yy).slice(2) : yy; });
+      clear = function () { bars.classed("is-dimmed", false); };
+      g.append("g").selectAll("rect").data(D).join("rect").attr("class", "hit").attr("x", function (d) { return x(d.y) - x.step() * x.paddingInner() / 2; }).attr("width", x.step()).attr("y", -10).attr("height", h + 20)
+        .on("pointerenter pointerdown", function (ev, d) {
+          bars.classed("is-dimmed", function (s) { return s.d !== d; });
+          tip.show(R.tipHTML({ title: d.y + (d.y === 2026 ? " (al 13 dicembre)" : ""), value: f0(d.tot), unit: "sbarcati in Italia", rows: G.filter(function (gr) { return d.v[gr.id] > 0; }).map(function (gr) { return [gr.name, pct(sh(d, gr.id)) + " (" + f0(d.v[gr.id]) + ")"]; }), note: d.y === 2017 ? "Il 2017 distingue solo la Libia" : "" }), x(d.y) + x.bandwidth() / 2 + m.left, m.top + 10);
+        }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#c", e); });
+})();
+</script>
+</body>
+</html>
