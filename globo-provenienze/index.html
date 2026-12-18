@@ -28,7 +28,7 @@
   <figure class="r-chart" id="globe"></figure>
   <div class="r-note">
     <p style="margin:0 0 6px"><b>I tre paesi non sono confrontabili.</b> Lo spessore indica la quota all'interno di ciascun paese di arrivo, non il numero di persone.</p>
-    <p style="margin:0 0 6px"><b>Libia (rosso):</b> migranti presenti, stimati in 943.748 (IOM DTM, marzo-aprile 2026). Quote come riportate da Libya Herald.</p>
+    <p style="margin:0 0 6px"><b>Libia (rosso):</b> migranti presenti, stimati in 943.748 (IOM DTM, marzo-aprile 2026). Quote delle prime quattro nazionalità come riportate da Libya Herald. Il Bangladesh è il 2% dei presenti (23.118 persone, IOM DTM), ma pesa molto di più tra chi arriva in Italia: i bangladesi sono stati la prima nazionalità tra gennaio e agosto 2026, il 27% (ministero dell'Interno, via MMC), da tutti i paesi di partenza.</p>
     <p style="margin:0 0 6px"><b>Tunisia (blu):</b> solo i 7.258 rifugiati e richiedenti asilo registrati dall'UNHCR al 31 ottobre 2026, non tutti i migranti. Altre nazionalità: 13,3%.</p>
     <p style="margin:0"><b>Algeria (tratteggio grigio):</b> non abbiamo trovato quote per nazionalità. Sono indicate alcune nazionalità segnalate tra le persone espulse verso il Niger (Alarme Phone Sahara, MMC), senza ordine né proporzione.</p>
   </div>
@@ -38,7 +38,7 @@
 (function () {
   var R = Radar, f = function (v) { return R.fmt(v, v % 1 ? 1 : 0); };
   var DEST = { Libia: { c: [17, 28.5], col: "var(--red)" }, Tunisia: { c: [9.5, 34.3], col: "var(--blue)" }, Algeria: { c: [2, 29], col: "var(--grey)" } };
-  var sel = "Tutti", rot = [-18, -18], host = document.getElementById("globe"), redraw = function () {};
+  var sel = "Tutti", rot = [-36, -18], host = document.getElementById("globe"), redraw = function () {};
   d3.select("#seg").selectAll("button").data(["Tutti", "Libia", "Tunisia", "Algeria"]).join("button").attr("type", "button").text(String)
     .attr("aria-pressed", function (d) { return d === sel; })
     .on("click", function (ev, d) { sel = d; d3.selectAll("#seg button").attr("aria-pressed", function (q) { return q === sel; }); redraw(); });
@@ -47,7 +47,7 @@
     var countries = topojson.feature(res[1], res[1].objects.countries).features, tip = R.tooltip(host);
     R.responsive(host, function (W) {
       var S = Math.min(W, 620), proj = d3.geoOrthographic().fitExtent([[2, 2], [S - 2, S - 2]], { type: "Sphere" });
-      proj.scale(proj.scale() * 1.35).clipAngle(90);
+      proj.scale(proj.scale() * 1.05).clipAngle(90);
       var path = d3.geoPath(proj);
       d3.select(host).select("svg").remove();
       var svg = d3.select(host).insert("svg", ".r-tip").attr("width", S).attr("height", S).attr("role", "img")
