@@ -71,8 +71,8 @@
       lab: [-2.0, 39.2, "start"] },
     { id: 3, key: "Western African Route", name: "Africa occidentale (Atlantico)", color: "var(--blue)",
       from: "Marocco meridionale e Sahara Occidentale, Mauritania, Senegal, Gambia, Guinea", to: "Isole Canarie (Spagna)", zone: "Confini marittimi delle Canarie",
-      legs: [[[-13.0, 26.9], [-15.7, 28.0], .25]],
-      lab: [-17.0, 30.1, "start"] },
+      legs: [[[-16.5, 20.9], [-15.5, 27.6], -.15]],
+      lab: [-14.0, 23.2, "start"] },
     { id: 4, key: "Eastern Mediterranean Route", name: "Mediterraneo orientale", color: "var(--blue)",
       from: "Turchia, Libia orientale, Libano e Siria", to: "Isole dell'Egeo (Lesbo, Chio, Samo, Coo), Creta, Cipro e frontiera terrestre di Grecia e Bulgaria con la Turchia", zone: "Cipro, mare della Grecia, confini terrestri di Grecia e Bulgaria con la Turchia",
       legs: [[[27.4, 37.7], [24.2, 38.6], .12]],
@@ -80,7 +80,7 @@
   ];
   var CTY = [["Marocco", -6.8, 32], ["Algeria", 2.5, 31], ["Tunisia", 9.0, 34.3], ["Libia", 17.5, 29.3], ["Egitto", 27.5, 28.6], ["Spagna", -3.8, 40.4], ["Italia", 12.2, 41.7], ["Grecia", 22, 39.4], ["Turchia", 28.6, 39.3], ["Polonia", 20, 52], ["Bielorussia", 28, 53.2], ["Ucraina", 31.5, 49.5], ["Serbia", 20.6, 44.2], ["Siria", 38.4, 35.2]];
   var CTY_NARROW = { "Libia": 1, "Tunisia": 1, "Algeria": 1, "Marocco": 1, "Turchia": 1, "Italia": 1, "Spagna": 1 };
-  var EXT = { type: "MultiPoint", coordinates: [[-17.6, 26], [30.5, 26], [30.5, 43], [-17.6, 43]] };
+  var EXT = { type: "MultiPoint", coordinates: [[-24, 17.5], [34, 17.5], [34, 43.5], [-24, 43.5]] };
 
   Promise.all([R.loadCSV("../data/frontex-rotte-annuali.csv"), d3.json("../data/world-50m.json")]).then(function (res) {
     var rows = res[0], world = res[1];
