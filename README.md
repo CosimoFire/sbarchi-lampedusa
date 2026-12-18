@@ -10,6 +10,7 @@ Pagine statiche (D3 v7) nello stile Radar. I dati sono CSV in `data/` (separator
 | `mappa-rotte-frontex` | Mappa schematica delle sei rotte Frontex, partenze e arrivi | Frontex (EUROSUR, 2/12/2026) |
 | `morti-per-rotta` | Morti e dispersi per anno e rotta | IOM Missing Migrants Project |
 | `sbarchi-paese-imbarco` | Sbarcati in Italia per paese di imbarco, 2017-2026 | UNHCR su dati Ministero dell'Interno |
+| `morti-bambini` | Morti e dispersi per anno con i bambini registrati, rotte europee | IOM MMP |
 | `morti-per-mille` | Morti e dispersi ogni 1.000 arrivati, Mediterraneo centrale | IOM MMP + IOM DTM Europe |
 | `mappa-morti-iom` | Mappa degli incidenti (celle di 1°) | IOM MMP |
 | `confronto-rotte` | Rotte Frontex e rotte IOM: differenze | Frontex, IOM |

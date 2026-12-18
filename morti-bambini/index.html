@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morti e dispersi, quanti bambini – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Almeno 1.852 bambini morti o dispersi sulle rotte verso l'Europa</h1>
+    <p class="r-sub">Morti e dispersi per anno sulle rotte europee classificate da IOM, con i bambini accertati. Il dato sui bambini è un minimo</p>
+  </header>
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+  <figure class="r-chart" id="c">
+    <p class="r-chart__head">Morti e dispersi per anno e bambini registrati</p>
+    <div class="r-key" id="key" style="margin:0 0 6px"></div>
+  </figure>
+  <p class="r-note" id="note"></p>
+  <footer class="r-foot">
+    <span>Fonte: IOM, Missing Migrants Project, dati scaricati il 18 dicembre 2026 (2026 al 15 dicembre). Rotte europee come da classificazione IOM</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); }, pct = function (v) { return fmt(v, 1) + "%"; };
+  var G = [
+    { id: "ch", name: "Bambini (minimo registrato)", color: "var(--red-3)" },
+    { id: "cm", name: "Altri morti e dispersi, Mediterraneo centrale", color: "var(--blue-2)" },
+    { id: "ot", name: "Altri morti e dispersi, altre rotte europee", color: "var(--grey-4)" }
+  ];
+  R.loadCSV("../data/iom-morti-bambini.csv").then(function (rows) {
+    var D = rows.map(function (r) {
+      var k = Object.keys(r), v = k.map(function (x) { return R.num(r[x]); });
+      var o = { y: v[0], cm: v[1], cmc: v[2], ot: v[3], otc: v[4] };
+      o.tot = o.cm + o.ot; o.ch = o.cmc + o.otc; o.g = { ch: o.ch, cm: o.cm - o.cmc, ot: o.ot - o.otc };
+      return o;
+    });
+    var years = D.map(function (d) { return d.y; });
+    var tot = d3.sum(D, function (d) { return d.tot; }), ch = d3.sum(D, function (d) { return d.ch; }), cmTot = d3.sum(D, function (d) { return d.cm; }), cmCh = d3.sum(D, function (d) { return d.cmc; });
+    var peak = D.reduce(function (a, b) { return b.ch > a.ch ? b : a; });
+    var bigNum = d3.select("#big-num");
+    d3.select("#big-label").text("bambini morti o dispersi dal 2014 al 15 dicembre 2026: il " + pct(ch / tot * 100) + " dei " + f0(tot) + " morti e dispersi sulle rotte europee. Nel Mediterraneo centrale sono " + f0(cmCh) + " su " + f0(cmTot));
+    if (R.reduced) bigNum.text(f0(ch)); else { bigNum.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, ch, f0, "play"); }); }
+    d3.select("#note").text("Cosa si conta: migranti morti o dispersi durante il viaggio verso un paese diverso da quello di residenza, a prescindere dallo status legale. I morti sono i corpi recuperati; i dispersi sono persone presunte morte, per esempio in un naufragio, mai ritrovate. Sono esclusi i morti nei centri di detenzione, dopo un rimpatrio o dopo essersi stabiliti in un nuovo paese. È una stima per difetto. I bambini sono i minori di 18 anni registrati tra morti e dispersi, e l'informazione manca in molti incidenti: il numero è un minimo. In tre incidenti i bambini superano il totale delle vittime: l'ho limitato al totale.");
+    var host = document.getElementById("c"), tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      d3.select("#key").html(G.map(function (g) { return '<span><i class="sw" style="background:' + g.color + '"></i>' + g.name + "</span>"; }).join(""));
+      var m = { top: 14, right: 0, bottom: 28, left: narrow ? 40 : 46 }, H = narrow ? 320 : 380, w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleBand().domain(years).range([0, w]).paddingInner(narrow ? .2 : .26).paddingOuter(.04);
+      var y = d3.scaleLinear().domain([0, 6000]).range([h, 0]), ticks = [0, 2000, 4000, 6000];
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a barre impilate: morti e dispersi sulle rotte europee per anno, con i bambini registrati. In totale almeno " + f0(ch) + " bambini su " + f0(tot) + " vittime. Il massimo di bambini è nel " + peak.y + " con " + f0(peak.ch) + ".");
+      svg.append("title").text("Morti e dispersi e bambini, rotte europee 2014-2026");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      g.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line").attr("x1", -m.left).attr("x2", w).attr("y1", function (d) { return Math.round(y(d)) + .5; }).attr("y2", function (d) { return Math.round(y(d)) + .5; }).attr("class", function (d) { return d === 0 ? "baseline" : null; });
+      g.append("g").selectAll("text").data(ticks.slice(1)).join("text").attr("class", "tick-label").attr("x", -m.left).attr("y", function (d) { return y(d) - 5; }).text(f0);
+      var segs = []; D.forEach(function (d) { var acc = 0; G.forEach(function (gr) { var v = d.g[gr.id]; if (v > 0) segs.push({ d: d, g: gr, y0: acc, y1: acc + v }); acc += v; }); });
+      var bars = g.append("g").selectAll("rect").data(segs).join("rect").attr("class", "mark").style("fill", function (s) { return s.g.color; })
+        .attr("x", function (s) { return x(s.d.y); }).attr("width", x.bandwidth());
+      R.enter(bars, phase, function (s) { s.attr("y", h).attr("height", 0); }, function (s) { s.attr("y", function (q) { return y(q.y1); }).attr("height", function (q) { return Math.max(0, y(q.y0) - y(q.y1) - 1.5); }); });
+      g.append("g").selectAll("text").data(years).join("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("x", function (yy) { return x(yy) + x.bandwidth() / 2; }).attr("y", h + 18).text(function (yy) { return narrow ? "’" + String(yy).slice(2) : yy; });
+      var an = g.append("g").attr("class", "anno"), px = x(peak.y) + x.bandwidth() / 2;
+      an.append("text").attr("x", px + x.bandwidth() / 2).attr("y", y(peak.tot) - 6).attr("text-anchor", "end").attr("font-weight", 600).text(f0(peak.ch) + " bambini nel " + peak.y);
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR);
+      clear = function () { bars.classed("is-dimmed", false); };
+      g.append("g").selectAll("rect").data(D).join("rect").attr("class", "hit").attr("x", function (d) { return x(d.y) - x.step() * x.paddingInner() / 2; }).attr("width", x.step()).attr("y", -10).attr("height", h + 20)
+        .on("pointerenter pointerdown", function (ev, d) {
+          bars.classed("is-dimmed", function (s) { return s.d !== d; });
+          tip.show(R.tipHTML({ title: d.y + (d.y === 2026 ? " (al 15 dicembre)" : ""), value: f0(d.tot), unit: "morti e dispersi", rows: [["Bambini (minimo)", f0(d.ch) + " (" + pct(d.ch / d.tot * 100) + ")"], ["Mediterraneo centrale", f0(d.cm) + ", di cui bambini " + f0(d.cmc)], ["Altre rotte europee", f0(d.ot) + ", di cui bambini " + f0(d.otc)]], note: "Il dato sui bambini è un minimo" }), x(d.y) + x.bandwidth() / 2 + m.left, y(d.tot) + m.top);
+        }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#c", e); });
+})();
+</script>
+</body>
+</html>
