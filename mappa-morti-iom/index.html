@@ -19,7 +19,7 @@
 <body>
 <main class="radar">
   <header>
-    <h1 class="r-title">Mappa dei morti e dispersi sulle rotte verso l'Europa</h1>
+    <h1 class="r-title">Mappa dei morti e dispersi nel Mediterraneo</h1>
     <p class="r-sub">Morti e dispersi dal 2014 al 15 dicembre 2026, per luogo dell'incidente (celle di circa 100 km) e rotta IOM</p>
   </header>
   <figure class="r-chart" id="c">
@@ -28,7 +28,7 @@
   </figure>
   <div class="r-note">
     <p style="margin:0 0 6px"><b>Cosa sono i cerchi.</b> Ogni cerchio somma i morti accertati e i dispersi presunti di tutti gli incidenti IOM le cui coordinate cadono nella stessa cella di un grado di latitudine e longitudine (circa 100 km). L'area del cerchio è proporzionale al totale. Il colore è la rotta che IOM assegna all'incidente, non il luogo: un naufragio avvenuto davanti alla Grecia può risultare "Mediterraneo centrale" se la barca era partita dalla Libia verso l'Italia.</p>
-    <p style="margin:0">Dati dal 2014 al 15 dicembre 2026: 3.589 record IOM, 43.545 tra morti e dispersi sulle quattro rotte. Sono mostrati 42.590 (97,8%): restano fuori le celle sotto i 15 casi e 433 vittime con coordinate fuori dall'area della mappa.</p>
+    <p style="margin:0">Dati dal 2014 al 15 dicembre 2026: 3.178 record IOM, 35.914 tra morti e dispersi sulle tre rotte del Mediterraneo. Sono mostrati 35.244 (98,1%): restano fuori le celle sotto i 15 casi (426 vittime) e 244 vittime di incidenti con coordinate fuori dal Mediterraneo, per esempio sulla costa atlantica del Marocco.</p>
   </div>
   <footer class="r-foot">
     <span>Fonte: IOM, Missing Migrants Project, dati scaricati il 18 dicembre 2026</span>
@@ -38,9 +38,9 @@
 <script>
 (function () {
   var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
-  var RT = { "Central Mediterranean": { n: "Mediterraneo centrale", c: "var(--red)" }, "Western Mediterranean": { n: "Mediterraneo occidentale", c: "var(--blue-3)" }, "Eastern Mediterranean": { n: "Mediterraneo orientale", c: "var(--blue-4)" }, "Atlantic route to the Canary Islands": { n: "Atlantico (Canarie)", c: "var(--blue-1)" } };
-  var CTY = [["Marocco", -6.8, 32], ["Algeria", 3, 30], ["Tunisia", 9.3, 33.6], ["Libia", 17.5, 28], ["Egitto", 29.5, 27], ["Mauritania", -10.5, 19.5], ["Spagna", -3.8, 40.2], ["Italia", 12.2, 43], ["Grecia", 22, 39.6], ["Turchia", 33, 39]];
-  var EXT = { type: "MultiPoint", coordinates: [[-26, 12], [38, 12], [38, 45], [-26, 45]] };
+  var RT = { "Central Mediterranean": { n: "Mediterraneo centrale", c: "var(--red)" }, "Western Mediterranean": { n: "Mediterraneo occidentale", c: "var(--blue-3)" }, "Eastern Mediterranean": { n: "Mediterraneo orientale", c: "var(--blue-4)" } };
+  var CTY = [["Marocco", -6.8, 32], ["Algeria", 3, 30], ["Tunisia", 9.3, 33.6], ["Libia", 17.5, 29.8], ["Egitto", 29.5, 29.7], ["Spagna", -3.8, 40.2], ["Italia", 12.2, 43], ["Grecia", 22, 39.6], ["Turchia", 33, 39]];
+  var EXT = { type: "MultiPoint", coordinates: [[-8, 29], [38, 29], [38, 45], [-8, 45]] };
   Promise.all([R.loadCSV("../data/iom-mappa-celle.csv"), d3.json("../data/world-50m.json")]).then(function (res) {
     var D = res[0].map(function (r) { return { r: r["Rotta IOM"], lat: R.num(r["Lat"]), lon: R.num(r["Lon"]), d: R.num(r["Morti"]), m: R.num(r["Dispersi"]), n: R.num(r["Incidenti"]), v: R.num(r["Morti"]) + R.num(r["Dispersi"]) }; }).sort(function (a, b) { return b.v - a.v; });
     var land = topojson.feature(res[1], res[1].objects.countries);
@@ -55,7 +55,7 @@
       var rad = d3.scaleSqrt().domain([0, top.v]).range([1.5, narrow ? 20 : 30]);
       d3.select(host).select("svg").remove();
       var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
-        .attr("aria-label", "Mappa dei morti e dispersi nel Mediterraneo e nell'Atlantico. La cella con più vittime, " + f0(top.v) + ", è davanti alla costa libica. Il Mediterraneo centrale conta " + f0(cmTot) + " morti e dispersi su " + f0(tot) + " nelle celle mostrate.");
+        .attr("aria-label", "Mappa dei morti e dispersi nel Mediterraneo. La cella con più vittime, " + f0(top.v) + ", è davanti alla costa libica. Il Mediterraneo centrale conta " + f0(cmTot) + " morti e dispersi su " + f0(tot) + " nelle celle mostrate.");
       svg.append("title").text("Morti e dispersi per luogo dell'incidente");
       svg.append("clipPath").attr("id", "clip").append("rect").attr("width", W).attr("height", H);
       var g = svg.append("g").attr("clip-path", "url(#clip)");
