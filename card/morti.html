@@ -1,0 +1,21 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#f7f8f9;font-family:'Libre Franklin',Arial,sans-serif}
+.card{position:relative;width:1200px;height:630px;overflow:hidden}
+.txt{position:absolute;left:44px;top:26px;z-index:2}
+.kick{font-size:14px;font-weight:600;color:#d1452f;letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px}
+h1{font-family:'Newsreader',Georgia,serif;font-weight:700;font-size:46px;line-height:1.05;margin:0;color:#0c0c0c}
+.foot{position:absolute;right:44px;top:34px;font-size:13px;color:#555;text-align:right;line-height:1.4}
+.map{position:absolute;left:0;top:112px;width:1200px;height:518px;overflow:hidden}
+.key{position:absolute;right:44px;top:74px;display:flex;gap:16px;font-size:14px;color:#333}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+iframe{position:absolute;border:0;width:730px;height:600px;left:0;top:-27px;transform:scale(1.6);transform-origin:0 0}
+</style></head><body><div class="card">
+<div class="txt"><p class="kick">Dati IOM, 2014-2026</p><h1>Morti e dispersi nel Mediterraneo</h1></div>
+<div class="foot">Fonte: IOM, Missing Migrants Project<br>Elaborazione Radar – QN</div>
+<div class="key"><span><i style="background:#1f4fd1"></i>Occidentale</span><span><i style="background:#d1452f"></i>Centrale</span><span><i style="background:#76b7f7"></i>Orientale</span></div>
+<div class="map"><iframe id="f" src="../mappa-morti-iom/"></iframe></div>
+</div>
+<script>
+document.getElementById('f').addEventListener('load',function(){var d=this.contentDocument;var s=d.createElement('style');s.textContent='header,.r-chart__head,.r-note,.r-foot,footer,.r-key{display:none!important}.mark,circle{transition:none!important}body,html,.radar{background:transparent!important}.radar{padding:0!important;max-width:none!important}';d.head.appendChild(s);});
+</script></body></html>
